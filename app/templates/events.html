@@ -194,6 +194,16 @@
 
 {% block scripts %}
 <script>
+// Re-fetch the events list when the page is restored from browser bfcache
+// (e.g. user clicked an event, saved it, hit back). Otherwise the list
+// shows stale saved-state from before they navigated away.
+window.addEventListener('pageshow', function(event) {
+    if (event.persisted) {
+        var form = document.getElementById('events-form');
+        if (form) form.requestSubmit();
+    }
+});
+
 // Sync visible date inputs to hidden canonical inputs
 function syncDateInputs(target, value) {
     var hidden = document.getElementById(target === 'date_from' ? 'date-from-hidden' : 'date-to-hidden');
