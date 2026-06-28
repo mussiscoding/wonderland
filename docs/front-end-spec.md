@@ -62,7 +62,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 ### Content (top to bottom)
 1. Single-row table with: Score, Artist name, Genre tags, Signals (same format as artist list). Score shows "manual"/"excluded" labels when applicable.
 2. **Manual score controls**: "Score manually" button (opens modal) + "Exclude artist" checkbox. "Clear manual score" available in modal when a manual score is set.
-3. **Events section**: table of all events where this artist has a match. Columns: Date, Event, Venue, City, Price, Links. Sorted by date ascending. Shows "No upcoming events found for this artist." if none. Rows for events the user has saved render with a left-edge green stripe on the date cell (see Events page for details).
+3. **Upcoming events section**: table of future events where this artist has a match (past events are hidden). Columns: Date, Event, Venue, City, Price, Links. Sorted by date ascending. Shows "No upcoming events found for this artist." if none. Rows for events the user has saved render with a left-edge green stripe on the date cell (see Events page for details).
 4. Embedded Spotify artist player widget (iframe) + link to open in Spotify
 
 ---

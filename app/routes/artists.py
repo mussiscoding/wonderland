@@ -1,5 +1,6 @@
 import logging
 import threading
+from datetime import date
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -180,9 +181,11 @@ def show_artist(
     events = []
     sources_by_event: dict[int, list] = {}
     if event_ids:
+        today = date.today()
         events = session.exec(
             select(Event).where(Event.id.in_(event_ids))
         ).all()
+        events = [e for e in events if e.date.date() >= today]
         events.sort(key=lambda e: e.date)
         event_sources = session.exec(
             select(EventSource).where(EventSource.event_id.in_(event_ids))
