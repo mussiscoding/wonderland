@@ -78,15 +78,15 @@ Triaged 2026-06-28. Counts: **6 🟢 ship now · 7 🟡 dig · 4 🟡 park · 1 
 ### D. Lifecycle / outbound
 1. **Weekly digest email** — 🔴 **hard skip**
 2. **"Artists I'm seeing soon" auto-playlist** — 🟡 **park** (interesting, not now)
-3. **iCal export of saved events** — 🟡 **park** (already in `docs/ideas/`, no new work here)
-4. **Share-to-WhatsApp event format** — 🟡 **park** (already in `docs/ideas/`, no new work here)
+3. **iCal export of saved events** — 🟡 **park** (already in `docs/jots/`, no new work here)
+4. **Share-to-WhatsApp event format** — 🟡 **park** (already in `docs/jots/`, no new work here)
 
 ### E. Engine architecture step-changes
 1. **Embeddings + ANN over Spotify artist catalog** — ❓ **needs explanation before triage.**
 
    *What it is:* Instead of comparing artist names with fuzzy string matching (Levenshtein / token-ratio), you turn each artist into a vector of ~384 numbers — the "embedding" — derived from a small ML model that reads the artist's name plus their genres plus optionally a few track titles. Artists that are semantically similar (same scene, same aliases, same sub-genre) end up close together in that vector space. **ANN** (approximate nearest neighbour) is the data structure that lets you ask "give me the 10 artists most similar to this vector" in milliseconds without comparing to every artist one by one. Implementation-wise: `sentence-transformers` or OpenAI's embedding API to make the vectors; `sqlite-vec` extension to store and query them inside the existing SQLite DB — no new infra.
 
-   *What it would do for wonderland:* (a) **Aliases for free** — "Ramadanman" and "Pearson Sound" land in the same neighbourhood without a hand-maintained alias table. (b) **Replaces the rate-limited Spotify-search loop** in "Resolve Lineup Artists" (`spotify.py:670-785`) which currently gives up at HTTP 429. (c) **Unlocks Similar Vibes** (`docs/ideas/2026-03-27-similar-vibes-discovery.md`) almost for free — cosine similarity between user's top artists and event lineups. (d) **Enables "events that feel like ones I love"** — average the vectors of a saved event's lineup, find lineups with similar average. The biggest single technique change available.
+   *What it would do for wonderland:* (a) **Aliases for free** — "Ramadanman" and "Pearson Sound" land in the same neighbourhood without a hand-maintained alias table. (b) **Replaces the rate-limited Spotify-search loop** in "Resolve Lineup Artists" (`spotify.py:670-785`) which currently gives up at HTTP 429. (c) **Unlocks Similar Vibes** (`docs/jots/2026-03-27-similar-vibes-discovery.md`) almost for free — cosine similarity between user's top artists and event lineups. (d) **Enables "events that feel like ones I love"** — average the vectors of a saved event's lineup, find lineups with similar average. The biggest single technique change available.
 
    *Pick a colour:* if this interests you, mark it 🟡 dig and we'd spike it; otherwise 🔴 skip.
 
@@ -120,7 +120,7 @@ Triaged 2026-06-28. Counts: **6 🟢 ship now · 7 🟡 dig · 4 🟡 park · 1 
 ### Parked (keep on radar)
 - C4 (crew mode — revisit when 2nd user joins)
 - D2 (auto-playlist)
-- D3 / D4 (iCal, WhatsApp — already in `docs/ideas/`)
+- D3 / D4 (iCal, WhatsApp — already in `docs/jots/`)
 
 ### Awaiting explanation
 - E1 (embeddings + ANN) — see above; needs your green/yellow/red call after reading the explanation.
@@ -259,7 +259,7 @@ What this fixes:
 
 All fall out of the same vector infrastructure:
 
-1. **Similar Vibes Discovery** (`docs/ideas/2026-03-27-similar-vibes-discovery.md`): cosine similarity between your top artists' vectors and event lineups surfaces events you'd love that don't match any single artist exactly. The "scene graph" feature in one query.
+1. **Similar Vibes Discovery** (`docs/jots/2026-03-27-similar-vibes-discovery.md`): cosine similarity between your top artists' vectors and event lineups surfaces events you'd love that don't match any single artist exactly. The "scene graph" feature in one query.
 2. **"Events that feel like this one."** Average all lineup vectors of an event → that's the event's vector. ANN-search for the 10 nearest events. Becomes a "more like this" feature on `/event/{id}`.
 3. **Personal taste vector.** Average your top-20 artists' vectors → that's your taste vector. Rank every event by cosine distance from it. Personalised ranking that doesn't depend on per-artist match at all — it captures vibe, not exact match.
 
@@ -427,7 +427,7 @@ End-of-year page: gigs saved, gigs attended (if you ship "I was there"), top art
 5. **Auto-playlist** (delightful, low cost)
 6. **Year in Wonderland** (ship in late Nov)
 
-Everything else either already lives in `docs/ideas/` or is a 1.5x dressed up as a 10x. Don't pad the roadmap.
+Everything else either already lives in `docs/jots/` or is a 1.5x dressed up as a 10x. Don't pad the roadmap.
 
 </details>
 
@@ -536,7 +536,7 @@ What this pipeline misses:
 
 ## 4. Architecture & techniques
 
-The pipeline is currently: scrape → string-normalise → fuzz.ratio. It's a 2010-era IR pipeline. The two highest-leverage upgrades are (a) embeddings-based artist resolution and (b) the co-occurrence graph from `docs/ideas/2026-03-27-similar-vibes-discovery.md`. They compound.
+The pipeline is currently: scrape → string-normalise → fuzz.ratio. It's a 2010-era IR pipeline. The two highest-leverage upgrades are (a) embeddings-based artist resolution and (b) the co-occurrence graph from `docs/jots/2026-03-27-similar-vibes-discovery.md`. They compound.
 
 **Pick: artist embeddings + ANN index for resolution.**
 
@@ -560,4 +560,4 @@ LLM extraction for Eventbrite/festival descriptions is the obvious complement bu
 
 - **Cherry-pick: ship Bucket A as one PR** — low-stakes validation of the "1-day quick wins" thesis
 - **Pick a single workstream and brainstorm/plan it** — Trip mode and Crew mode are the most attractive 10x bets
-- **Triage pass: convert this synthesis into individual `docs/ideas/` files** so the inventory is durable and pickable any time
+- **Triage pass: convert this synthesis into individual `docs/jots/` files** so the inventory is durable and pickable any time

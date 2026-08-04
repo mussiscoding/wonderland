@@ -37,7 +37,7 @@ Add manual score controls to the Artist Detail section.
 
 - No bulk manual scoring from the artist list page
 - No manual score column on the artist list (effective_score already handles it transparently)
-- No manual artist entry (separate idea in `docs/ideas/todo/2026-03-28-manual-artist-entry.md`)
+- No manual artist entry (separate idea in `docs/jots/todo/2026-03-28-manual-artist-entry.md`)
 
 ## Existing infrastructure
 

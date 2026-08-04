@@ -262,7 +262,7 @@ The route handler accepts both `view=…` and the legacy `show_all=1` to keep an
 | Past saved event | Auto-hidden from Saved view by the existing `date_from = today` default. Row remains in DB. Not garbage-collected. |
 | Sharing `/event/123` link | Per-user state — recipient sees their own save status, not the sender's. |
 | Sharing `/events?view=saved` link | Recipient sees their own saved list (likely empty). Not a portable view. |
-| Save during background fetch | Possible "database is locked" 500. HTMX swap fails → button stays in pre-click state → user retries. Inherits the known issue in `docs/ideas/2026-05-29-sqlite-concurrency-hardening.md`. |
+| Save during background fetch | Possible "database is locked" 500. HTMX swap fails → button stays in pre-click state → user retries. Inherits the known issue in `docs/jots/2026-05-29-sqlite-concurrency-hardening.md`. |
 
 ## System-Wide Impact
 
@@ -278,7 +278,7 @@ The route handler accepts both `view=…` and the legacy `show_all=1` to keep an
 - Unauthenticated HTMX request → `HX-Redirect: /login` → browser navigates → user re-auths.
 
 ### State lifecycle risks
-- **Orphan `UserEvent` rows** if an `Event` is deleted: SQLite FKs are not enforced (`app/database.py:1-9` has no `PRAGMA foreign_keys`). The app doesn't currently delete events. If/when stale-event cleanup is implemented (see `docs/ideas/2026-05-23-product-improvements.md` → "Stale event cleanup"), that PR must add cascade or explicit cleanup of `UserEvent`. Out of scope here.
+- **Orphan `UserEvent` rows** if an `Event` is deleted: SQLite FKs are not enforced (`app/database.py:1-9` has no `PRAGMA foreign_keys`). The app doesn't currently delete events. If/when stale-event cleanup is implemented (see `docs/jots/2026-05-23-product-improvements.md` → "Stale event cleanup"), that PR must add cascade or explicit cleanup of `UserEvent`. Out of scope here.
 - Saved rows persist past the event date — by design (no per-row TTL). The `date_from = today` filter hides them from the UI without deletion.
 
 ### API surface parity
@@ -319,7 +319,7 @@ The route handler accepts both `view=…` and the legacy `show_all=1` to keep an
 ### Documentation
 - [ ] `docs/front-end-spec.md` updated (Events list + Event detail + Artist detail sections).
 - [ ] `docs/project-structure.md` updated (mention `UserEvent` in models, `_save_button.html` partial).
-- [ ] `docs/ideas/2026-05-23-product-improvements.md` "Interested / Going flags" entry annotated/superseded.
+- [ ] `docs/jots/2026-05-23-product-improvements.md` "Interested / Going flags" entry annotated/superseded.
 - [ ] Decisions.md entry proposed (see "Doc Updates" below).
 
 ## Out of Scope (deferred)
@@ -330,7 +330,7 @@ The route handler accepts both `view=…` and the legacy `show_all=1` to keep an
 - Friend visibility / sharing.
 - Bulk save / unsave (e.g., from `/events` list).
 - Stale-event cleanup + orphan `UserEvent` GC.
-- SQLite WAL mode (`docs/ideas/2026-05-29-sqlite-concurrency-hardening.md`).
+- SQLite WAL mode (`docs/jots/2026-05-29-sqlite-concurrency-hardening.md`).
 - Per-row TTL on saved events.
 
 ## Dependencies & Risks
@@ -349,7 +349,7 @@ No external dependencies. No new packages. No env vars.
 
 1. **`docs/front-end-spec.md`** — update the `/events` section (new dropdown, new view param, new empty-state copies), the `/event/{id}` section (Save button placement + states), and the `/artist/{id}` section (saved row stripe).
 2. **`docs/project-structure.md`** — add `UserEvent` to the models list; add `_save_button.html` partial.
-3. **`docs/ideas/2026-05-23-product-improvements.md`** — annotate the "Interested / Going flags" entry as superseded by this plan (single-state save shipped; multi-state future).
+3. **`docs/jots/2026-05-23-product-improvements.md`** — annotate the "Interested / Going flags" entry as superseded by this plan (single-state save shipped; multi-state future).
 4. **`docs/decisions.md` — PROPOSE first, await confirmation per `docs/working-with-me.md:17`:**
    > **2026-06-28 — Save action lives only on `/event/{id}`, not inline on the list.** Considered: inline star on `/events` row. Rejected because the list is already cramped on mobile (the user's screenshot showed rows wrapping heavily) and adding any column or icon to the row would worsen the primary discovery flow. Saved state is communicated passively on the list via a left-edge stripe; the action remains a one-tap detour to the detail page. The `UserEvent.status` column is nullable on insert to reserve room for `booked` / `dismissed` without a column-rebuild migration; v1 contract is "row exists → saved."
 
@@ -367,7 +367,7 @@ No external dependencies. No new packages. No env vars.
 | `app/templates/base.html` | + `tr.saved` and `.btn-saved` CSS |
 | `docs/front-end-spec.md` | update sections (see Doc Updates) |
 | `docs/project-structure.md` | mention `UserEvent` + new partial |
-| `docs/ideas/2026-05-23-product-improvements.md` | annotate "Interested / Going" entry |
+| `docs/jots/2026-05-23-product-improvements.md` | annotate "Interested / Going" entry |
 | `docs/decisions.md` | propose entry (awaits user confirmation) |
 
 ## References
@@ -379,8 +379,8 @@ No external dependencies. No new packages. No env vars.
 - Auth guard idiom: `app/routes/events.py:60-62`
 - Migration entry point: `app/database.py:8-9`, `app/migration.py`
 - Inline CSS block: `app/templates/base.html:9-307`
-- Existing concurrency risk: `docs/ideas/2026-05-29-sqlite-concurrency-hardening.md`
-- Superseded idea: `docs/ideas/2026-05-23-product-improvements.md` ("Interested / Going flags")
+- Existing concurrency risk: `docs/jots/2026-05-29-sqlite-concurrency-hardening.md`
+- Superseded idea: `docs/jots/2026-05-23-product-improvements.md` ("Interested / Going flags")
 
 ### External
 - HTMX `HX-Redirect` header: https://htmx.org/reference/#response_headers

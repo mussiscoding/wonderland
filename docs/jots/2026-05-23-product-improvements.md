@@ -42,7 +42,7 @@ Let users mark events as interested/going. Show which friends have flagged the s
 > **Partially shipped 2026-06-28** as single-state private saves (`UserEvent`) — see `docs/plans/2026-06-28-feat-per-user-saved-events-plan.md`. The schema's nullable `status` column reserves room for the multi-state (`booked` / `dismissed` / `going`) and social-visibility extensions described above; v1 is private and binary.
 
 ### Group night out scoring
-Already sketched in `docs/ideas/todo/2026-03-30-group-party-scoring.md`. Merge scores across friends, show per-person breakdown. Viral growth — every group member is a new user.
+Already sketched in `docs/jots/todo/2026-03-30-group-party-scoring.md`. Merge scores across friends, show per-person breakdown. Viral growth — every group member is a new user.
 
 ### "What are my friends into?"
 Show artists that 3+ friends follow but you don't. Friend-powered discovery from data already in `UserArtist`.
@@ -59,13 +59,13 @@ Let users mark past events as "went" to build a personal gig history. Feeds into
 Derive which venues consistently host lineups the user scores highly on. Data is already there: join `Event` → `Match` → `UserArtist`, group by `venue_name`. Answers "I don't know these DJs but I always have a good night at Phonox."
 
 ### Lineup co-occurrence discovery (Similar Vibes)
-Already detailed in `docs/ideas/todo/2026-03-27-similar-vibes-discovery.md`. "This DJ appeared on 4 lineups with artists you love." Uses accumulated historical data no other app has. Medium-term north star feature.
+Already detailed in `docs/jots/todo/2026-03-27-similar-vibes-discovery.md`. "This DJ appeared on 4 lineups with artists you love." Uses accumulated historical data no other app has. Medium-term north star feature.
 
 ### Festival mode
 Paste a festival lineup, see match score across the whole thing. Lineup parser already handles stage prefixes. Group results by day/stage.
 
 ### Manual artist entry
-Already sketched in `docs/ideas/todo/2026-03-28-manual-artist-entry.md`. Artists you want to see live but aren't in Spotify. Simple form: name + score, matching works on name.
+Already sketched in `docs/jots/todo/2026-03-28-manual-artist-entry.md`. Artists you want to see live but aren't in Spotify. Simple form: name + score, matching works on name.
 
 ### Taste profile summary
 Dashboard with stats: "You follow 340 artists across 45 genres. Top genre: UK garage. 23 events match you this month." All derivable from existing tables. Fun, shareable.

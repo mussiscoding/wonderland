@@ -12,7 +12,7 @@ artist-matching ever sees them. This caps the whole app at dance/club events. Wi
 two filters lets live music (jazz/rock/pop/folk/indie…) flow through to the existing
 fuzzy-matching + scoring pipeline, which already filters events down to a user's library.
 
-Full findings and the resolved approach: `docs/ideas/2026-05-28-de-dance-ify-source-filters.md`.
+Full findings and the resolved approach: `docs/jots/2026-05-28-de-dance-ify-source-filters.md`.
 
 ## Background (verified against live APIs, London, next 60 days — 2026-05-28)
 
@@ -107,14 +107,14 @@ events" — change to reflect that it now fetches all events for the city.
   so we drop it; Skiddle uses the `LIVE,CLUB,FEST` union."*
 - **`docs/front-end-spec.md`** — no change expected (no route/template change).
 - **`docs/project-structure.md`** — no change (no files added/moved/removed).
-- On completion, move `docs/ideas/2026-05-28-de-dance-ify-source-filters.md` →
-  `docs/ideas/done/`.
+- On completion, move `docs/jots/2026-05-28-de-dance-ify-source-filters.md` →
+  `docs/jots/done/`.
 - Related: Ents24 work in `docs/brainstorms/2026-05-28-broaden-event-sources-brainstorm.md`
   (separate follow-on). RA is dance-only by nature — out of scope.
 
 ## References
 
-- Idea: `docs/ideas/2026-05-28-de-dance-ify-source-filters.md`
+- Idea: `docs/jots/2026-05-28-de-dance-ify-source-filters.md`
 - `app/scrapers/dice.py:45-50`, `app/scrapers/skiddle.py:44-56`
 - `app/routes/events.py:95-96` (score>0 default filter)
 - Skiddle eventcodes: https://github.com/Skiddle/web-api/wiki/Events-API

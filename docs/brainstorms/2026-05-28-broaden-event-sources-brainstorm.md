@@ -10,7 +10,7 @@ topic: broaden-event-sources
 
 1. **Email Ents24** for API/partner access — `events@ents24.com` (or partner enquiry via ents24.com). Their public API is alive but the self-service developer portal is dead, so contact is the only way in. Ask specifically for a key/credentials for `api.ents24.com`.
 2. **Apply to WeGotTickets affiliate program** — contact form at `clients.wegottickets.com/affiliates.php`. In the request, **explicitly ask for a sample feed** so we can confirm it includes structured artist/lineup data before committing.
-3. ~~De-dance-ify DICE/Skiddle~~ — **DONE (2026-05-29)**. Skiddle widened to `LIVE,CLUB,FEST`; DICE filter dropped in favour of client-side `music:*` filtering. See `docs/ideas/2026-05-28-de-dance-ify-source-filters.md`. This was the only broadening lever shippable without external access — and it's shipped.
+3. ~~De-dance-ify DICE/Skiddle~~ — **DONE (2026-05-29)**. Skiddle widened to `LIVE,CLUB,FEST`; DICE filter dropped in favour of client-side `music:*` filtering. See `docs/jots/2026-05-28-de-dance-ify-source-filters.md`. This was the only broadening lever shippable without external access — and it's shipped.
 
 > Both new genre-agnostic sources turned out to be **human-gated** (application/email), not self-service. The shippable broadening lever (de-dance-ify) is now done; remaining gains depend on Ents24 / WeGotTickets access (steps 1–2).
 
@@ -72,7 +72,7 @@ Mapping Ents24's feeders against what we already hold:
 - **Bandsintown** — keys are per-artist; bulk needs a partnership.
 - **Eventful / Festicket / Bandcamp Live / AllGigs / Gigwise / fROOTS** — dead, defunct, or no discovery API.
 
-(Canonical registry: `docs/ideas/done/2026-03-31-event-source-expansion.md`.)
+(Canonical registry: `docs/jots/done/2026-03-31-event-source-expansion.md`.)
 
 ### Not yet checked — smaller UK ticketing feeders worth a DNS/curl test
 - **Gigantic, Alttickets, Fatsoma, Gigseekr** — possible *self-serve* feeders. A self-service feeder beats an application-gated aggregator, so these are worth a quick viability pass before committing to the gated routes.

@@ -17,7 +17,7 @@ Read `docs/working-with-me.md` before starting any work.
 | `docs/decisions.md` | Making an architectural choice | Making a non-obvious decision (with user confirmation) |
 | `docs/brainstorms/` | Exploring a new feature or problem space | New brainstorm session |
 | `docs/plans/` | Starting a new feature | Planning or completing features |
-| `docs/ideas/` | Looking for what to work on next | New idea, or move to `done/` when completed |
+| `docs/jots/` | Looking for what to work on next | New idea, or move to `done/` when completed |
 | `docs/known-issues/` | Investigating a bug or quirk | Discovering or resolving an issue |
 
 ## Host access (maintainer-only)
