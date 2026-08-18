@@ -1,4 +1,5 @@
 import logging
+import secrets
 import time
 from datetime import datetime, timezone
 from smtplib import SMTPException
@@ -196,8 +197,9 @@ def submit_spotify_creds(
     session.refresh(user)
 
     oauth = _build_user_oauth(user, MemoryCacheHandler(), show_dialog=bool(user.spotify_id))
-    request.session["oauth_state"] = oauth.state
-    return RedirectResponse(oauth.get_authorize_url(), status_code=303)
+    state = secrets.token_urlsafe(16)
+    request.session["oauth_state"] = state
+    return RedirectResponse(oauth.get_authorize_url(state=state), status_code=303)
 
 
 @router.get("/callback")
