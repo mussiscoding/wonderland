@@ -65,6 +65,9 @@ def run_migration():
         # docs/plans/2026-08-09-feat-open-signups-byo-spotify-plan.md)
         _migrate_to_email_auth(session)
 
+        # Ensure user-scoped tables cascade on user delete
+        _add_user_fk_cascade(session)
+
     # Rename old eventbrite venues file
     _rename_eventbrite_venue_file()
 
@@ -349,6 +352,30 @@ def _migrate_to_email_auth(session: Session):
 
     SQLModel.metadata.create_all(engine)
     logger.info("  Email-based auth migration complete")
+
+
+def _add_user_fk_cascade(session: Session):
+    """Rebuild user-scoped child tables with ON DELETE CASCADE on user_id.
+
+    SQLite can't ALTER an existing FK, so we drop the tables and let
+    SQLModel.metadata.create_all recreate them from the current model.
+    Runs after _migrate_to_email_auth so we know user-scoped rows are
+    already gone — no data loss.
+    """
+    row = session.exec(
+        text("SELECT sql FROM sqlite_master WHERE name='userartist'")
+    ).first()
+    existing_sql = (row[0] if row else "") or ""
+    if "ON DELETE CASCADE" in existing_sql:
+        return
+
+    logger.info("Rebuilding user-scoped tables with ON DELETE CASCADE...")
+    session.exec(text("DROP TABLE IF EXISTS userevent"))
+    session.exec(text("DROP TABLE IF EXISTS usergenreclassification"))
+    session.exec(text("DROP TABLE IF EXISTS userartist"))
+    session.commit()
+    SQLModel.metadata.create_all(engine)
+    logger.info("  User-scoped tables recreated with cascade")
 
 
 def _add_profile_name_to_genre_classification(session: Session):

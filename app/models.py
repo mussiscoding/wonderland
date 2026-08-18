@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import ForeignKey, Integer, UniqueConstraint
 from sqlmodel import Field, SQLModel, JSON, Column
 
 
@@ -52,7 +52,9 @@ class UserArtist(SQLModel, table=True):
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="user.id", index=True)
+    user_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), index=True, nullable=False),
+    )
     artist_id: int = Field(foreign_key="artist.id", index=True)
     auto_score: float = Field(default=0.0)
     manual_score: Optional[float] = Field(default=None)
@@ -98,7 +100,9 @@ class UserGenreClassification(SQLModel, table=True):
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="user.id", index=True)
+    user_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), index=True, nullable=False),
+    )
     genre_name: str = Field(index=True)
     category: str = Field(default="unclassified")  # "high", "medium", "low", "unclassified"
     user_modified: bool = Field(default=False)
@@ -115,7 +119,9 @@ class UserEvent(SQLModel, table=True):
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="user.id", index=True)
+    user_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), index=True, nullable=False),
+    )
     event_id: int = Field(foreign_key="event.id", index=True)
     status: Optional[str] = Field(default=None)
     created_at: datetime = Field(default_factory=_utcnow)
