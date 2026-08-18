@@ -8,23 +8,24 @@
         You can change any genre's rating later on the Genres page.
     </p>
     <form method="post" action="/choose-profile" style="margin-top: 24px; text-align: left; max-width: 320px; margin-left: auto; margin-right: auto;">
+        {% set selected = current_profile or 'dance' %}
         <label style="display: block; padding: 8px 0; cursor: pointer;">
-            <input type="radio" name="profile_name" value="dance" checked> Dance &amp; Electronic
+            <input type="radio" name="profile_name" value="dance" {% if selected == 'dance' %}checked{% endif %}> Dance &amp; Electronic
         </label>
         <label style="display: block; padding: 8px 0; cursor: pointer;">
-            <input type="radio" name="profile_name" value="jazz"> Jazz
+            <input type="radio" name="profile_name" value="jazz" {% if selected == 'jazz' %}checked{% endif %}> Jazz
         </label>
         <label style="display: block; padding: 8px 0; cursor: pointer;">
-            <input type="radio" name="profile_name" value="rock"> Rock
+            <input type="radio" name="profile_name" value="rock" {% if selected == 'rock' %}checked{% endif %}> Rock
         </label>
         <label style="display: block; padding: 8px 0; cursor: pointer;">
-            <input type="radio" name="profile_name" value="pop"> Pop
+            <input type="radio" name="profile_name" value="pop" {% if selected == 'pop' %}checked{% endif %}> Pop
         </label>
         <label style="display: block; padding: 8px 0; cursor: pointer;">
-            <input type="radio" name="profile_name" value="country"> Country
+            <input type="radio" name="profile_name" value="country" {% if selected == 'country' %}checked{% endif %}> Country
         </label>
         <label style="display: block; padding: 8px 0; cursor: pointer;">
-            <input type="radio" name="profile_name" value="none"> No preference — I'll classify genres myself
+            <input type="radio" name="profile_name" value="none" {% if selected == 'none' %}checked{% endif %}> No preference — I'll classify genres myself
         </label>
         <button type="submit" class="btn" style="margin-top: 16px; width: 100%;">Continue</button>
     </form>

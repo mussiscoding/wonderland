@@ -8,6 +8,7 @@ from urllib.parse import quote_plus
 import spotipy
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -26,8 +27,8 @@ from app.config import settings
 from app.database import get_session
 from app.email import send_magic_link
 from app.migration import VALID_PROFILES
-from app.models import MagicLink, User
-from app.scoring import rescore_user_artists, seed_user_genres, user_has_genres
+from app.models import MagicLink, User, UserGenreClassification
+from app.scoring import rescore_user_artists, seed_user_genres
 from app.templating import templates
 from spotipy.cache_handler import MemoryCacheHandler
 
@@ -246,7 +247,8 @@ def callback(
         return _setup_error("This Spotify account is already linked to another Wonderland account.")
 
     _log_auth_event("spotify_linked", user_id=user.id, email_hash=_hash_email(user.email))
-    return RedirectResponse("/artists", status_code=303)
+    target = "/choose-profile" if not user.genre_profile else "/artists"
+    return RedirectResponse(target, status_code=303)
 
 
 @router.get("/choose-profile", response_class=HTMLResponse)
@@ -254,9 +256,9 @@ def choose_profile_page(request: Request, session: Session = Depends(get_session
     user = get_current_user(request, session)
     if not user:
         return RedirectResponse("/login", status_code=303)
-    if user_has_genres(session, user.id):
-        return RedirectResponse("/artists", status_code=303)
-    return templates.TemplateResponse(request, "choose_profile.html")
+    return templates.TemplateResponse(
+        request, "choose_profile.html", {"current_profile": user.genre_profile}
+    )
 
 
 @router.post("/choose-profile")
@@ -270,6 +272,16 @@ def choose_profile_submit(
         return RedirectResponse("/login", status_code=303)
     if profile_name not in VALID_PROFILES:
         profile_name = "dance"
+
+    user.genre_profile = profile_name
+    session.add(user)
+    # Wipe existing per-user classifications so the new template applies
+    # cleanly. No-op for a first-time user with no artists imported yet.
+    session.exec(
+        delete(UserGenreClassification).where(UserGenreClassification.user_id == user.id)
+    )
+    session.commit()
+
     seed_user_genres(session, user.id, profile_name=profile_name)
     rescore_user_artists(session, user.id)
     return RedirectResponse("/artists", status_code=303)

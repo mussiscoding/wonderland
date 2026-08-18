@@ -10,7 +10,7 @@ from spotipy.oauth2 import SpotifyClientCredentials
 
 from app.config import settings
 from app.matching import normalise_name
-from app.models import Artist, ArtistGenre, Event, GenreClassification, Match, UserArtist
+from app.models import Artist, ArtistGenre, Event, GenreClassification, Match, User, UserArtist
 from app.scoring import compute_auto_score, get_genre_map, rescore_user_artists, seed_user_genres
 
 logger = logging.getLogger(__name__)
@@ -131,9 +131,12 @@ def import_all_artists(sp: spotipy.Spotify, session: Session, user_id: int) -> d
 
     _sync_genre_classifications(session, artist_data)
 
-    # Seed with the default "dance" profile. Long-tail artists without Spotify
-    # genres get filled in later by the daily cron (backfill_all_missing_genres).
-    seed_user_genres(session, user_id, profile_name="dance")
+    # Seed using the user's chosen profile (set in /choose-profile). Long-tail
+    # artists without Spotify genres get filled in later by the daily cron
+    # (backfill_all_missing_genres).
+    user = session.get(User, user_id)
+    profile = (user.genre_profile if user else None) or "dance"
+    seed_user_genres(session, user_id, profile_name=profile)
 
     progress["step"] = "Rescoring with genres..."
     rescore_user_artists(session, user_id)
