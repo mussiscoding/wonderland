@@ -1,6 +1,8 @@
 import logging
 import time
 from datetime import datetime, timezone
+from smtplib import SMTPException
+from urllib.parse import quote_plus
 
 import spotipy
 from fastapi import APIRouter, Depends, Form, Request
@@ -10,6 +12,7 @@ from sqlmodel import Session, select
 
 from app.auth import (
     MAGIC_LINK_TTL,
+    _build_user_oauth,
     _hash_email,
     _log_auth_event,
     consume_magic_link,
@@ -17,7 +20,6 @@ from app.auth import (
     encrypt_token_info,
     generate_magic_link_token,
     get_current_user,
-    get_setup_oauth,
 )
 from app.config import settings
 from app.database import get_session
@@ -26,20 +28,15 @@ from app.migration import VALID_PROFILES
 from app.models import MagicLink, User
 from app.scoring import rescore_user_artists, seed_user_genres, user_has_genres
 from app.templating import templates
+from spotipy.cache_handler import MemoryCacheHandler
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# OAuth state between /setup/spotify and /callback. Single-process only.
-_pending_oauth: dict[str, tuple] = {}
-_OAUTH_TTL = 600
-_OAUTH_MAX_ENTRIES = 1000
-
-# In-memory rate throttle on POST /login (protects Gmail send cap).
-# Single-process only, no persistence. Sufficient for friends scale.
 _LOGIN_RATE_LIMIT = 5
-_LOGIN_RATE_WINDOW = 3600  # 1h
+_LOGIN_RATE_WINDOW = 3600
+_LOGIN_HITS_MAX = 10_000
 _login_hits: dict[str, list[float]] = {}
 
 
@@ -48,8 +45,12 @@ def _normalise_email(raw: str) -> str:
 
 
 def _rate_limited(key: str) -> bool:
+    """Sliding-window per-key throttle with opportunistic dict pruning."""
     now = time.monotonic()
     hits = [t for t in _login_hits.get(key, []) if now - t < _LOGIN_RATE_WINDOW]
+    if not hits and len(_login_hits) >= _LOGIN_HITS_MAX:
+        for k in [k for k, v in _login_hits.items() if not v or now - v[-1] > _LOGIN_RATE_WINDOW]:
+            _login_hits.pop(k, None)
     if len(hits) >= _LOGIN_RATE_LIMIT:
         _login_hits[key] = hits
         return True
@@ -58,20 +59,8 @@ def _rate_limited(key: str) -> bool:
     return False
 
 
-def _store_oauth_state(state: str, oauth, cache):
-    now = time.monotonic()
-    stale = [k for k, (_, _, t) in _pending_oauth.items() if now - t > _OAUTH_TTL]
-    for k in stale:
-        del _pending_oauth[k]
-    if len(_pending_oauth) >= _OAUTH_MAX_ENTRIES:
-        oldest = min(_pending_oauth, key=lambda k: _pending_oauth[k][2])
-        del _pending_oauth[oldest]
-    _pending_oauth[state] = (oauth, cache, now)
-
-
-# ---------------------------------------------------------------------------
-# Magic-link auth
-# ---------------------------------------------------------------------------
+def _setup_error(msg: str) -> RedirectResponse:
+    return RedirectResponse(f"/setup/spotify?error={quote_plus(msg)}", status_code=303)
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -101,7 +90,7 @@ async def send_login_link(
 
     try:
         send_magic_link(normalised, link_url)
-    except Exception as e:
+    except SMTPException as e:
         logger.error("magic_link_send_failed: %s", e)
         return templates.TemplateResponse(
             request,
@@ -155,11 +144,6 @@ def logout(request: Request):
     return RedirectResponse("/login")
 
 
-# ---------------------------------------------------------------------------
-# BYO Spotify setup
-# ---------------------------------------------------------------------------
-
-
 @router.get("/setup/spotify", response_class=HTMLResponse)
 def setup_spotify_page(
     request: Request,
@@ -196,30 +180,22 @@ def submit_spotify_creds(
     client_id = client_id.strip()
     client_secret = client_secret.strip()
 
-    # Validate creds by attempting a Client Credentials token exchange
     try:
-        cc = spotipy.oauth2.SpotifyClientCredentials(
+        spotipy.oauth2.SpotifyClientCredentials(
             client_id=client_id, client_secret=client_secret
-        )
-        cc.get_access_token(as_dict=False)
+        ).get_access_token(as_dict=False)
     except spotipy.SpotifyOauthError as e:
-        return RedirectResponse(
-            f"/setup/spotify?error=Spotify+rejected+those+credentials:+{str(e)[:120]}",
-            status_code=303,
-        )
+        return _setup_error(f"Spotify rejected those credentials: {str(e)[:120]}")
 
     user.spotify_client_id = client_id
     user.encrypted_spotify_client_secret = encrypt_secret(client_secret)
-    # If re-entering creds, invalidate any existing token — old refresh will fail under new app
     if user.spotify_id:
         user.encrypted_token_info = None
     session.add(user)
     session.commit()
     session.refresh(user)
 
-    # Kick off the user OAuth
-    oauth, cache = get_setup_oauth(user, show_dialog=bool(user.spotify_id))
-    _store_oauth_state(oauth.state, oauth, cache)
+    oauth = _build_user_oauth(user, MemoryCacheHandler(), show_dialog=bool(user.spotify_id))
     request.session["oauth_state"] = oauth.state
     return RedirectResponse(oauth.get_authorize_url(), status_code=303)
 
@@ -233,56 +209,42 @@ def callback(
     session: Session = Depends(get_session),
 ):
     if error or not code:
-        return RedirectResponse(f"/setup/spotify?error=Spotify+returned:+{error or 'no+code'}", status_code=303)
+        return _setup_error(f"Spotify returned: {error or 'no code'}")
 
     expected_state = request.session.pop("oauth_state", None)
     if not state or state != expected_state:
         _log_auth_event("oauth_state_mismatch")
-        return RedirectResponse("/setup/spotify?error=Session+state+mismatch,+please+retry.", status_code=303)
+        return _setup_error("Session state mismatch, please retry.")
 
     user = get_current_user(request, session)
-    if not user:
+    if not user or not user.spotify_client_id:
         return RedirectResponse("/login", status_code=303)
 
-    pending = _pending_oauth.pop(state, None)
-    if not pending:
-        return RedirectResponse("/setup/spotify?error=Login+session+expired,+please+retry.", status_code=303)
-    oauth, cache, _ = pending
+    oauth = _build_user_oauth(user, MemoryCacheHandler())
 
     try:
         token_info = oauth.get_access_token(code, as_dict=True, check_cache=False)
     except spotipy.SpotifyOauthError as e:
-        return RedirectResponse(f"/setup/spotify?error=Spotify+said:+{str(e)[:120]}", status_code=303)
+        return _setup_error(f"Spotify said: {str(e)[:120]}")
 
     sp = spotipy.Spotify(auth=token_info["access_token"])
     try:
         profile = sp.current_user()
     except spotipy.SpotifyException as e:
-        return RedirectResponse(f"/setup/spotify?error=Spotify+profile+lookup+failed:+{str(e)[:120]}", status_code=303)
+        return _setup_error(f"Spotify profile lookup failed: {str(e)[:120]}")
 
-    spotify_id = profile["id"]
-    display_name = profile.get("display_name") or spotify_id
-
-    user.spotify_id = spotify_id
-    user.display_name = display_name
+    user.spotify_id = profile["id"]
+    user.display_name = profile.get("display_name") or profile["id"]
     user.encrypted_token_info = encrypt_token_info(token_info)
     session.add(user)
     try:
         session.commit()
     except IntegrityError:
         session.rollback()
-        return RedirectResponse(
-            "/setup/spotify?error=This+Spotify+account+is+already+linked+to+another+Wonderland+account.",
-            status_code=303,
-        )
+        return _setup_error("This Spotify account is already linked to another Wonderland account.")
 
     _log_auth_event("spotify_linked", user_id=user.id, email_hash=_hash_email(user.email))
     return RedirectResponse("/artists", status_code=303)
-
-
-# ---------------------------------------------------------------------------
-# Genre profile picker (optional post-import switch)
-# ---------------------------------------------------------------------------
 
 
 @router.get("/choose-profile", response_class=HTMLResponse)

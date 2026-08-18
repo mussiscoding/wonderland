@@ -8,7 +8,7 @@ from typing import NamedTuple
 import spotipy
 from cryptography.fernet import Fernet
 from fastapi import Request
-from spotipy.cache_handler import CacheHandler, MemoryCacheHandler
+from spotipy.cache_handler import CacheHandler
 from spotipy.oauth2 import SpotifyOAuth
 from sqlalchemy import text
 from sqlmodel import Session
@@ -138,17 +138,6 @@ def _build_user_oauth(
         open_browser=False,
         show_dialog=show_dialog,
     )
-
-
-def get_setup_oauth(user: User, show_dialog: bool = False) -> tuple[SpotifyOAuth, MemoryCacheHandler]:
-    """Build a user-scoped OAuth for the initial Spotify link flow.
-
-    The user must already have client_id/secret stored. Returns (oauth, cache)
-    so /callback can retrieve the freshly-exchanged token.
-    """
-    cache = MemoryCacheHandler()
-    oauth = _build_user_oauth(user, cache, show_dialog=show_dialog)
-    return oauth, cache
 
 
 def get_spotify_client(db_session: Session, user_id: int) -> spotipy.Spotify | None:

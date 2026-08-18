@@ -10,7 +10,7 @@ from app.auth import get_current_user, get_spotify_client
 from app.database import get_session, engine
 from app.models import Artist, ArtistGenre, Event, EventSource, Match, UserArtist, UserEvent
 from app.routes.events import count_user_matched_events
-from app.scoring import get_genre_map, seed_user_genres, user_has_genres, score_breakdown
+from app.scoring import get_genre_map, rescore_user_artists, seed_user_genres, user_has_genres, score_breakdown
 from app.spotify import import_all_artists, import_progress, _get_progress, backfill_lastfm
 from app.templating import templates
 
@@ -72,11 +72,11 @@ def run_import(request: Request, session: Session = Depends(get_session)):
 
 
 def _post_import_redirect(session: Session, user) -> str:
-    """Seed dance profile if the user has no genres yet, then land on /artists."""
     if not user:
         return "/artists"
     if not user_has_genres(session, user.id):
         seed_user_genres(session, user.id, profile_name="dance")
+        rescore_user_artists(session, user.id)
     return "/artists"
 
 

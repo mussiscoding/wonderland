@@ -7,6 +7,7 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, SQLModel, select, text
 
 from app.database import engine
@@ -334,7 +335,7 @@ def _migrate_to_email_auth(session: Session):
     try:
         session.exec(text("SELECT email FROM user LIMIT 1")).all()
         return
-    except Exception:
+    except OperationalError:
         pass
 
     logger.info("Migrating to email-based auth (wipes user data)...")
