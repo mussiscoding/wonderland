@@ -54,15 +54,15 @@ def _dedupe_key(venue_name: str, date: datetime, city: str) -> str:
     return f"{normalised}_{city_norm}_{date_str}"
 
 
-def fetch_all_events(session: Session, user_id: int, cities: list[str] | None = None) -> dict:
+def fetch_all_events(session: Session, user_id: int | None, cities: list[str] | None = None) -> dict:
     """Fetch events from all sources for the given cities and store them.
 
-    Returns a summary dict.
+    user_id=None → cron mode, no progress reporting. Returns a summary dict.
     """
     if cities is None:
         cities = ["london"]
 
-    progress = _get_event_progress(user_id)
+    progress = _get_event_progress(user_id) if user_id is not None else {}
     progress.update(running=True, step="Fetching events...", current=0, total=0, done=False, error=None)
 
     # Load existing events for dedup

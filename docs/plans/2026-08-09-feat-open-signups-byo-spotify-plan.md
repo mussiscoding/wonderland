@@ -417,39 +417,18 @@ Verify: grep the codebase for `admin_spotify_ids` and `spotify_id` — no user-i
 ### Phase 8 — Systemd cron fix
 
 Files:
-- New `app/fetch_cli.py`:
-  ```python
-  import logging
-  import sys
-  from sqlmodel import Session
-  from app.database import engine
-  from app.events import fetch_all_events
-  from app.matching import run_matching
-  from app.cities import ALL_CITIES
-
-  logger = logging.getLogger(__name__)
-
-  def main() -> int:
-      logging.basicConfig(
-          level=logging.INFO,
-          format="%(asctime)s %(levelname)s %(name)s %(message)s",
-      )
-      with Session(engine) as session:
-          summary = fetch_all_events(session, user_id=None, cities=ALL_CITIES)
-          run_matching(session)
-      logger.info("fetch_complete", extra={"summary": summary})
-      return 0
-
-  if __name__ == "__main__":
-      sys.exit(main())
-  ```
-- `app/events.py:57` — `fetch_all_events(session, user_id, cities)` currently uses `_get_event_progress(user_id)` — accept `user_id=None` and skip progress reporting in that branch (or refactor to `progress_callback: Callable | None = None` per architecture-strategist suggestion — clean but not blocking).
-- Verify CLI runs `init_db()` and `run_migration(session)` at startup — same lifespan bootstrap as FastAPI. Add explicit calls in `main()` before the fetch.
+- New `app/fetch_cli.py` — `if __name__ == "__main__":` entrypoint calling `init_db()` + `run_migration()`, then `fetch_all_events`, `run_matching`, and the moved genre backfills (see next bullet). `def main() -> int` shape, `sys.exit(main())`, `logging.basicConfig` at INFO.
+- **Move genre backfill from `import_all_artists` into the daily cron.** Real UX issue confirmed during local testing: 186 unknown artists × ~2s per MusicBrainz call = ~6 min wait on the import progress page. Split out:
+  - `_backfill_genres` (`app/spotify.py:260`) — currently invoked inline from `import_all_artists:137`. Move the call out; leave the function in place. Cron calls a new `backfill_all_missing_genres(session)` that sweeps `Artist LEFT JOIN ArtistGenre WHERE ArtistGenre.id IS NULL`, iterates, and MusicBrainz-fetches.
+  - `_backfill_genres_lastfm` (`app/spotify.py:440`) — same treatment. Currently triggered from `POST /backfill-lastfm`. Move into the same cron sweep, drop the manual admin route (or keep it as an admin-only re-trigger).
+  - Trade-off: first-time import shows unclassified genres for artists Spotify didn't return genres for (usually the long tail — maybe 20% of a typical user's library). Scores update at the next cron run. Rescore step in `import_all_artists` still runs synchronously with whatever genres Spotify returned. Acceptable — the alternative is the 6-minute wait.
+  - After cron backfill completes, run `rescore_all_users(session)` so scoring reflects new genres without waiting for individual users to next-visit.
+- `app/events.py:57` — `fetch_all_events(session, user_id, cities)` currently uses `_get_event_progress(user_id)` — accept `user_id=None` and skip progress reporting in that branch.
 - `deploy/wonderland-fetch.timer` — change `OnCalendar=weekly` → `OnCalendar=*-*-* 06:00:00 Europe/London`. Keep `Persistent=true`.
-- `deploy/wonderland-fetch.service` — verify `ExecStart` uses venv Python. Wrap in `flock -n /var/lock/wonderland-fetch.lock` to prevent overlap with manual `/admin/fetch` (SQLite serializes writes but a full scrape burns API quota).
+- `deploy/wonderland-fetch.service` — verify `ExecStart` uses venv Python. Wrap in `flock -n /var/lock/wonderland-fetch.lock` to prevent overlap with manual `/admin/fetch`.
 - `deploy/deploy.sh` — add `systemctl daemon-reload && systemctl restart wonderland-fetch.timer` if timer file changed.
 
-Verify: `systemctl start wonderland-fetch.service` runs cleanly on empty DB and populated DB. `systemctl list-timers | grep wonderland` shows daily schedule.
+Verify: `python -m app.fetch_cli` runs cleanly on empty DB and populated DB. `systemctl list-timers | grep wonderland` shows daily schedule. Do a fresh user import — confirm it completes in <30s without the MB backfill blocking.
 
 ### Phase 9 — Cleanup + docs
 

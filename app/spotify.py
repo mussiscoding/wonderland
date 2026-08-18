@@ -126,23 +126,15 @@ def import_all_artists(sp: spotipy.Spotify, session: Session, user_id: int) -> d
             _sync_artist_genres(session, artist.id, data["genres"])
     session.commit()
 
-    # Create/update UserArtist records NOW (before slow genre backfill)
-    # so the user can see their artists immediately with initial scores.
     progress["step"] = "Scoring artists..."
     _upsert_user_artists(session, user_id, artist_data, existing_by_sid)
 
-    # Backfill genres from MusicBrainz for artists still missing them
-    # (slow — but artists are already visible to the user above)
-    logger.info("Backfilling missing genres...")
-    _backfill_genres(sp, artist_data, session, existing_by_sid, progress)
-
-    # Ensure all genres exist in the classification table
     _sync_genre_classifications(session, artist_data)
 
-    # Seed any new genres as unclassified (template choice happens at /choose-profile)
-    seed_user_genres(session, user_id, profile_name="none")
+    # Seed with the default "dance" profile. Long-tail artists without Spotify
+    # genres get filled in later by the daily cron (backfill_all_missing_genres).
+    seed_user_genres(session, user_id, profile_name="dance")
 
-    # Final rescore using DB genres + existing classifications
     progress["step"] = "Rescoring with genres..."
     rescore_user_artists(session, user_id)
 
@@ -362,6 +354,43 @@ def _backfill_genres(
             [sid for sid, data in missing if not data["genres"]],
             artist_data, session, existing_by_sid, progress,
         )
+
+
+def backfill_all_missing_genres(session: Session) -> dict:
+    """Sweep all Artist rows without any ArtistGenre entries and backfill via
+    MusicBrainz + Last.fm. Called from the daily cron; runs globally, not per-user.
+    """
+    artists_with_genres = set(
+        row for row in session.exec(select(ArtistGenre.artist_id).distinct()).all()
+    )
+    all_artists = session.exec(select(Artist)).all()
+    missing = [a for a in all_artists if a.id not in artists_with_genres]
+
+    if not missing:
+        logger.info("No artists missing genres.")
+        return {"total": 0, "found": 0, "still_missing": 0}
+
+    logger.info(f"Backfilling genres for {len(missing)} artists...")
+    artist_data = {
+        a.spotify_id: {"name": a.name, "genres": [], "signals": {}}
+        for a in missing
+    }
+    existing_by_sid = {a.spotify_id: a for a in missing}
+    progress = {"current": 0, "total": 0, "step": ""}
+
+    _backfill_genres(None, artist_data, session, existing_by_sid, progress)
+
+    _sync_genre_classifications(
+        session, {sid: d for sid, d in artist_data.items() if d["genres"]}
+    )
+    still_missing = sum(1 for d in artist_data.values() if not d["genres"])
+    summary = {
+        "total": len(missing),
+        "found": len(missing) - still_missing,
+        "still_missing": still_missing,
+    }
+    logger.info(f"Genre backfill complete: {summary}")
+    return summary
 
 
 def backfill_lastfm(session: Session, user_id: int):

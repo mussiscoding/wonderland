@@ -45,7 +45,12 @@ ssh -i "$SSH_KEY" "$SSH_HOST" "
     git reset --hard origin/$BRANCH
     .venv/bin/pip install --quiet -r requirements.txt
   '
+  install -m 0644 $SERVER_PATH/deploy/wonderland.service /etc/systemd/system/wonderland.service
+  install -m 0644 $SERVER_PATH/deploy/wonderland-fetch.service /etc/systemd/system/wonderland-fetch.service
+  install -m 0644 $SERVER_PATH/deploy/wonderland-fetch.timer /etc/systemd/system/wonderland-fetch.timer
+  systemctl daemon-reload
   systemctl restart $SERVICE
+  systemctl enable --now wonderland-fetch.timer
 "
 
 cyan "==> Verifying"

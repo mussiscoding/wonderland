@@ -1,8 +1,8 @@
 [Unit]
-Description=Weekly event scraper for wonderland
+Description=Daily event scraper + genre backfill for wonderland
 
 [Timer]
-OnCalendar=weekly
+OnCalendar=*-*-* 06:00:00 Europe/London
 Persistent=true
 
 [Install]
