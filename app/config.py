@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     # Database
     database_url: str = "sqlite:///data/wonderland.db"
 
-    # Admin identity (comma-separated Spotify IDs)
-    admin_spotify_ids: str = ""
+    # Admin identity (comma-separated emails)
+    admin_emails: str = ""
 
     # Gmail notifications (for access requests)
     gmail_address: str = ""

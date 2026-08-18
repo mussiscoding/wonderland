@@ -6,31 +6,16 @@ from sqlalchemy import func, update
 from sqlmodel import Session, select
 
 from app.auth import get_current_user
-from app.config import settings
 from app.database import get_session
 from app.models import ArtistGenre, GenreClassification, Artist, UserArtist, UserGenreClassification
 from app.scoring import get_genre_map, rescore_user_artists
-from app.templating import templates
+from app.templating import is_admin_user, templates
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 VALID_CATEGORIES = ("high", "medium", "low", "unclassified")
-
-_admin_ids = None
-
-
-def _get_admin_ids() -> set[str]:
-    global _admin_ids
-    if _admin_ids is None:
-        raw = settings.admin_spotify_ids
-        _admin_ids = {s.strip() for s in raw.split(",") if s.strip()} if raw else set()
-    return _admin_ids
-
-
-def _is_admin(user) -> bool:
-    return user.spotify_id in _get_admin_ids()
 
 
 @router.get("/genres", response_class=HTMLResponse)
@@ -299,7 +284,7 @@ def admin_classify_genre(
     session: Session = Depends(get_session),
 ):
     user = get_current_user(request, session)
-    if not user or not _is_admin(user):
+    if not is_admin_user(user):
         raise HTTPException(status_code=403, detail="Admin access required")
 
     if category not in VALID_CATEGORIES:

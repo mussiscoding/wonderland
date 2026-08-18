@@ -4,21 +4,21 @@ from app.config import settings
 
 templates = Jinja2Templates(directory="app/templates")
 
-_admin_ids = None
+_admin_emails = None
 
 
-def _get_admin_ids() -> set[str]:
-    global _admin_ids
-    if _admin_ids is None:
-        raw = settings.admin_spotify_ids
-        _admin_ids = {s.strip() for s in raw.split(",") if s.strip()} if raw else set()
-    return _admin_ids
+def _get_admin_emails() -> set[str]:
+    global _admin_emails
+    if _admin_emails is None:
+        raw = settings.admin_emails
+        _admin_emails = {s.strip().lower() for s in raw.split(",") if s.strip()} if raw else set()
+    return _admin_emails
 
 
 def is_admin_user(user) -> bool:
-    if not user:
+    if not user or not user.email:
         return False
-    return user.spotify_id in _get_admin_ids()
+    return user.email.lower() in _get_admin_emails()
 
 
 _RUNNING_MSG = {"artists": "Syncing your Spotify…", "events": "Fetching events…"}

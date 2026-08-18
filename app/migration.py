@@ -60,6 +60,10 @@ def run_migration():
         # Add name_normalised column to Artist
         _add_artist_name_normalised(session)
 
+        # Switch to email-based auth (wipes user-scoped data — see plan
+        # docs/plans/2026-08-09-feat-open-signups-byo-spotify-plan.md)
+        _migrate_to_email_auth(session)
+
     # Rename old eventbrite venues file
     _rename_eventbrite_venue_file()
 
@@ -320,6 +324,30 @@ def _rename_eventbrite_venue_file():
     if old_path.exists() and not new_path.exists():
         shutil.move(str(old_path), str(new_path))
         logger.info("  Renamed eventbrite_venues.json → eventbrite_venues_london.json")
+
+
+def _migrate_to_email_auth(session: Session):
+    """Wipe user-scoped data and rebuild User table for email-based auth.
+
+    Detects new schema via `email` column. Preserves Artist/Event/Match/etc.
+    """
+    try:
+        session.exec(text("SELECT email FROM user LIMIT 1")).all()
+        return
+    except Exception:
+        pass
+
+    logger.info("Migrating to email-based auth (wipes user data)...")
+
+    session.exec(text("DELETE FROM userevent"))
+    session.exec(text("DELETE FROM usergenreclassification"))
+    session.exec(text("DELETE FROM userartist"))
+    session.exec(text("DROP TABLE IF EXISTS accessrequest"))
+    session.exec(text("DROP TABLE user"))
+    session.commit()
+
+    SQLModel.metadata.create_all(engine)
+    logger.info("  Email-based auth migration complete")
 
 
 def _add_profile_name_to_genre_classification(session: Session):

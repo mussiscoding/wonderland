@@ -11,14 +11,26 @@ def _utcnow():
 
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    spotify_id: str = Field(unique=True, index=True)
+    email: str = Field(unique=True, index=True)
+    spotify_id: Optional[str] = Field(default=None, unique=True, index=True)
     display_name: str = Field(default="")
     encrypted_token_info: Optional[str] = Field(default=None)
+    spotify_client_id: Optional[str] = Field(default=None)
+    encrypted_spotify_client_secret: Optional[str] = Field(default=None)
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(
         default_factory=_utcnow,
         sa_column_kwargs={"onupdate": _utcnow},
     )
+
+
+class MagicLink(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    email: str = Field(index=True)
+    token_hash: str = Field(unique=True, index=True)
+    expires_at: datetime
+    consumed_at: Optional[datetime] = Field(default=None)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class Artist(SQLModel, table=True):
@@ -148,7 +160,3 @@ class Match(SQLModel, table=True):
     matched_name: str  # the string that actually matched
 
 
-class AccessRequest(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    email: str
-    created_at: datetime = Field(default_factory=_utcnow)

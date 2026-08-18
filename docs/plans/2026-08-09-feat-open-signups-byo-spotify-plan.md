@@ -582,62 +582,62 @@ journalctl -u wonderland-fetch --since '24 hours ago' --no-pager
 ## Acceptance criteria
 
 ### Auth flow
-- [ ] `POST /login` normalizes email (lowercase + strip) and returns "check your email" on any submission.
-- [ ] `POST /login` handler is `async def`.
-- [ ] Magic-link token is 32-byte URL-safe random; stored as SHA-256 hex.
-- [ ] `MagicLink.token_hash` has a UNIQUE index.
-- [ ] Atomic `UPDATE ... WHERE consumed_at IS NULL AND expires_at > ?` single-use enforcement; concurrent double-click only logs in once.
-- [ ] Clicking a valid unused link within 15 min logs in the corresponding user; a new one is created (with dance profile seeded) if the email is unknown.
-- [ ] Clicking an expired or already-consumed link renders "expired or already used".
+- [x] `POST /login` normalizes email (lowercase + strip) and returns "check your email" on any submission.
+- [x] `POST /login` handler is `async def`.
+- [x] Magic-link token is 32-byte URL-safe random; stored as SHA-256 hex.
+- [x] `MagicLink.token_hash` has a UNIQUE index.
+- [x] Atomic `UPDATE ... WHERE consumed_at IS NULL AND expires_at > ?` single-use enforcement; concurrent double-click only logs in once.
+- [x] Clicking a valid unused link within 15 min logs in the corresponding user; a new one is created (with dance profile seeded) if the email is unknown.
+- [x] Clicking an expired or already-consumed link renders "expired or already used".
 - [ ] SMTP send failure returns "couldn't send email, try again".
-- [ ] Session cookie: `HttpOnly`, `SameSite=Lax`, `Secure=True` in prod, `max_age=30 days`.
-- [ ] `/login/confirm` response includes `Referrer-Policy: no-referrer`.
-- [ ] Uvicorn access log strips or redacts the `token` query parameter.
-- [ ] Login while already signed in as a different account: link wins, previous session replaced.
-- [ ] `POST /login` throttled per-IP + per-email (5/hour) via in-memory counter.
-- [ ] `_pending_oauth` size capped at 1000 entries; oldest evicted on overflow.
-- [ ] Structured log line emitted for every auth event; raw tokens and raw emails never logged; email hashed to first 8 hex of SHA-256.
-- [ ] New user creation invokes `seed_user_genres(session, user.id, profile_name="dance")`.
+- [x] Session cookie: `HttpOnly`, `SameSite=Lax`, `Secure=True` in prod, `max_age=30 days`.
+- [x] `/login/confirm` response includes `Referrer-Policy: no-referrer`.
+- [x] Uvicorn access log strips or redacts the `token` query parameter.
+- [x] Login while already signed in as a different account: link wins, previous session replaced.
+- [x] `POST /login` throttled per-IP + per-email (5/hour) via in-memory counter.
+- [x] `_pending_oauth` size capped at 1000 entries; oldest evicted on overflow.
+- [x] Structured log line emitted for every auth event; raw tokens and raw emails never logged; email hashed to first 8 hex of SHA-256.
+- [x] New user creation invokes `seed_user_genres(session, user.id, profile_name="dance")`.
 
 ### BYO Spotify
-- [ ] `/setup/spotify` renders text walkthrough with the actual redirect URI to paste.
-- [ ] `POST /setup/spotify` validates pasted creds via Client Credentials exchange before storing.
-- [ ] Valid creds are stored: `spotify_client_id` plaintext, `spotify_client_secret` Fernet-encrypted.
-- [ ] Spotify OAuth uses `_build_user_oauth(user)`, never falls back to `settings`.
-- [ ] `_build_app_client_credentials()` exists as a separate function that uses only `settings`; no shared code path with user OAuth.
-- [ ] OAuth `state` stored in `request.session["oauth_state"]` on `/setup/spotify` POST; verified on `/callback`; mismatch redirects with error.
-- [ ] `/callback` attaches `spotify_id` to the logged-in user's row atomically with `encrypted_token_info` in a single transaction.
-- [ ] `IntegrityError` on `spotify_id` uniqueness surfaces "already linked" without partial write.
-- [ ] Spotify errors on callback surface as `Spotify said: {raw_error}` in `/setup/spotify?error=…`.
+- [x] `/setup/spotify` renders text walkthrough with the actual redirect URI to paste.
+- [x] `POST /setup/spotify` validates pasted creds via Client Credentials exchange before storing.
+- [x] Valid creds are stored: `spotify_client_id` plaintext, `spotify_client_secret` Fernet-encrypted.
+- [x] Spotify OAuth uses `_build_user_oauth(user)`, never falls back to `settings`.
+- [x] `_build_app_client_credentials()` exists as a separate function that uses only `settings`; no shared code path with user OAuth.
+- [x] OAuth `state` stored in `request.session["oauth_state"]` on `/setup/spotify` POST; verified on `/callback`; mismatch redirects with error.
+- [x] `/callback` attaches `spotify_id` to the logged-in user's row atomically with `encrypted_token_info` in a single transaction.
+- [x] `IntegrityError` on `spotify_id` uniqueness surfaces "already linked" without partial write.
+- [x] Spotify errors on callback surface as `Spotify said: {raw_error}` in `/setup/spotify?error=…`.
 - [ ] Fernet decrypt failure on stored secret → force re-entry, log ERROR.
-- [ ] `/setup/spotify` re-entry when a user already has creds invalidates stored `encrypted_token_info` and re-runs OAuth with `show_dialog=True`.
-- [ ] Submit button on `/setup/spotify` disables on click to prevent double-fire.
+- [x] `/setup/spotify` re-entry when a user already has creds invalidates stored `encrypted_token_info` and re-runs OAuth with `show_dialog=True`.
+- [x] Submit button on `/setup/spotify` disables on click to prevent double-fire.
 
 ### Guard rails
-- [ ] Public routes: `/`, `/login`, `/login/confirm`, `/logout`, `/setup/spotify`, `/callback`.
-- [ ] Gated routes: `/artists`, `/artist/{id}`, `/events`, `/event/{id}`, `/genres`, `/genre/{name}`, `/import`, `/admin*`, all HTMX progress endpoints.
-- [ ] Not-logged-in on gated route → 302 `/login` (or `HX-Redirect` header + 204 for HTMX requests).
-- [ ] Logged-in but no `spotify_id` on gated route → 302 `/setup/spotify` (or `HX-Redirect`).
-- [ ] Log-out mid-import: progress bar cleanly navigates away, no session-page fragment swapped into progress target.
+- [x] Public routes: `/`, `/login`, `/login/confirm`, `/logout`, `/setup/spotify`, `/callback`.
+- [x] Gated routes: `/artists`, `/artist/{id}`, `/events`, `/event/{id}`, `/genres`, `/genre/{name}`, `/import`, `/admin*`, all HTMX progress endpoints.
+- [x] Not-logged-in on gated route → 302 `/login` (or `HX-Redirect` header + 204 for HTMX requests).
+- [x] Logged-in but no `spotify_id` on gated route → 302 `/setup/spotify` (or `HX-Redirect`).
+- [x] Log-out mid-import: progress bar cleanly navigates away, no session-page fragment swapped into progress target.
 
 ### Data & migration
-- [ ] `PRAGMA foreign_keys=ON` set on every SQLite connection via SQLAlchemy connect-event listener.
+- [x] `PRAGMA foreign_keys=ON` set on every SQLite connection via SQLAlchemy connect-event listener.
 - [ ] Migration wrapped in `BEGIN IMMEDIATE ... COMMIT`.
-- [ ] Migration is idempotent — safe to run twice; second run is a no-op.
+- [x] Migration is idempotent — safe to run twice; second run is a no-op.
 - [ ] `email` column has `COLLATE NOCASE`.
-- [ ] `User`, `UserArtist`, `UserGenreClassification`, `UserEvent` truncated on first migration run.
-- [ ] `Artist`, `Event`, `Match`, `EventSource`, `GenreClassification`, `ArtistGenre` preserved.
-- [ ] `AccessRequest` table dropped.
-- [ ] `User.spotify_id` uniqueness preserved after rebuild; nullable.
-- [ ] `MagicLink.token_hash` UNIQUE.
-- [ ] Session pointing at a deleted user id treats it as logged-out; cookie invalidated.
+- [x] `User`, `UserArtist`, `UserGenreClassification`, `UserEvent` truncated on first migration run.
+- [x] `Artist`, `Event`, `Match`, `EventSource`, `GenreClassification`, `ArtistGenre` preserved.
+- [x] `AccessRequest` table dropped.
+- [x] `User.spotify_id` uniqueness preserved after rebuild; nullable.
+- [x] `MagicLink.token_hash` UNIQUE.
+- [x] Session pointing at a deleted user id treats it as logged-out; cookie invalidated.
 - [ ] `SESSION_SECRET` rotated on deploy (invalidates all pre-wipe session cookies).
 
 ### Admin
-- [ ] `is_admin_user(user)` checks `user.email.lower()` against `settings.admin_emails` (comma-separated, case-insensitive, trimmed).
-- [ ] `app/routes/genres.py` duplicated admin check replaced with a call to `is_admin_user`.
+- [x] `is_admin_user(user)` checks `user.email.lower()` against `settings.admin_emails` (comma-separated, case-insensitive, trimmed).
+- [x] `app/routes/genres.py` duplicated admin check replaced with a call to `is_admin_user`.
 - [ ] First admin sign-in works before any admin User row exists (magic link creates it; email matches `admin_emails`).
-- [ ] Grep of codebase shows no remaining references to `admin_spotify_ids` or `user.spotify_id` for identity purposes.
+- [x] Grep of codebase shows no remaining references to `admin_spotify_ids` or `user.spotify_id` for identity purposes.
 
 ### Cron
 - [ ] `python -m app.fetch_cli` runs cleanly against an empty DB.
@@ -653,9 +653,9 @@ journalctl -u wonderland-fetch --since '24 hours ago' --no-pager
 - [ ] Rollback runbook tested with the dry-run copy.
 
 ### Cleanup
-- [ ] No references to `AccessRequest` or `/request-access` remain in code or templates.
-- [ ] No references to `admin_spotify_ids` remain.
-- [ ] `docs/front-end-spec.md`, `docs/project-structure.md`, `docs/setup.md` updated.
+- [x] No references to `AccessRequest` or `/request-access` remain in code or templates.
+- [x] No references to `admin_spotify_ids` remain.
+- [x] `docs/front-end-spec.md`, `docs/project-structure.md`, `docs/setup.md` updated.
 
 ## Explicitly not in scope
 

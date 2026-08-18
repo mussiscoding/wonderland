@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="empty-state">
+    <h2>Link expired or already used</h2>
+    <p style="margin-top: 12px; max-width: 420px; margin-left: auto; margin-right: auto;">
+        Magic links are single-use and expire after 15 minutes.
+    </p>
+    <p style="margin-top: 16px;">
+        <a href="/login" style="color: #1db954;">Request a new link</a>
+    </p>
+</div>
+{% endblock %}

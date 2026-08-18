@@ -7,14 +7,26 @@ Describes the desired user interactions and page responses across all pages. Imp
 ## Global
 
 ### Layout
-- **Desktop**: horizontal nav bar with **Artists**, **Events**, **Genres**, **Admin** links. User area right-aligned: display name + "Switch" + "Log out" when logged in, or "Link Spotify" button when not
+- **Desktop**: horizontal nav bar with **Artists**, **Events**, **Genres**, **Admin** links. User area right-aligned: display name + "Switch" + "Log out" when logged in, or "Sign in" link when not
 - **Mobile** (<=600px): hamburger button (top-left, fixed). Opens a left-side overlay panel (~70% width) with nav links and user area at the bottom. Tapping outside closes it.
 - Favicon: disco ball emoji (🪩)
 - Dark theme throughout
 
 ### Auth states
-- **Not logged in**: Artists page shows empty state with "Connect Spotify" button. Events and Genres redirect to login.
-- **Logged in**: All pages show the current user's data scoped to their account
+- **Not logged in**: every gated page (`/artists`, `/events`, `/genres`, `/admin*`, `/notifications`, import + progress endpoints) redirects to `/login`. HTMX requests receive an `HX-Redirect` header + 204 instead of a redirect body.
+- **Logged in, no Spotify linked**: every gated page redirects to `/setup/spotify` until the user pastes valid credentials and completes OAuth.
+- **Fully logged in**: all pages show data scoped to the user's account.
+
+### Sign-in flow
+- `/login` — email input form. Submitting POSTs to `/login`, which always renders the "Check your email" page regardless of whether the email is known (unless SMTP send fails, in which case the form re-renders with an error banner).
+- `/login/confirm?token=…` — clicking the magic link atomically consumes the token (single-use, 15-minute expiry), creates the user if they're new, sets a 30-day rolling session cookie, and redirects to `/setup/spotify` (if no Spotify linked yet) or `/artists`.
+- Invalid, expired, or already-consumed tokens render a generic "Link expired or already used" page with a request-new-link link.
+- Sign-out clears the session and returns to `/login`.
+
+### Spotify setup / settings (`/setup/spotify`)
+- Text-only walkthrough for creating a Spotify dev app: dashboard link → create app → paste the exact redirect URI (rendered dynamically from `settings.spotify_redirect_uri`) → copy Client ID + Secret → paste into the form below.
+- Also acts as the settings page: if the user is already linked, it shows their current display name and lets them re-enter credentials to switch or rotate.
+- Errors from Spotify (invalid credentials, wrong redirect URI, state mismatch) surface at the top of the page verbatim.
 
 ### Genre tags (shared component)
 - Appear on Artists, Artist Detail, Genre Detail, and Events pages
