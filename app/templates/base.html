@@ -90,6 +90,8 @@
             text-decoration: none; display: inline-block;
         }
         .btn:hover { background: #1ed760; }
+        nav.desktop-nav a.btn { color: #000; }
+        nav.desktop-nav a.btn:hover { background: #1ed760; }
         .btn-outline {
             background: transparent; border: 1px solid #333; color: #e0e0e0;
         }
@@ -330,8 +332,8 @@
                 <span class="user-name">{{ current_user.display_name }}</span>
                 <a href="/login?switch=1">Switch account</a>
                 <a href="/logout">Log out</a>
-                {% else %}
-                <a href="/login" style="color:#1db954;">Link Spotify</a>
+                {% elif request.url.path != '/login' %}
+                <a href="/login" style="color:#1db954;">Sign in</a>
                 {% endif %}
             </div>
         </div>
@@ -352,8 +354,8 @@
                 <span class="user-name">{{ current_user.display_name }}</span>
                 <a href="/login?switch=1">Switch</a>
                 <a href="/logout">Log out</a>
-                {% else %}
-                <a href="/login" class="btn" style="font-size:12px;padding:4px 12px;">Link Spotify</a>
+                {% elif request.url.path != '/login' %}
+                <a href="/login" class="btn" style="font-size:12px;padding:4px 12px;">Sign in</a>
                 {% endif %}
             </div>
         </nav>

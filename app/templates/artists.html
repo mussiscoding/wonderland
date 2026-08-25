@@ -12,12 +12,21 @@
 
 {% elif total_count == 0 %}
 <div class="empty-state">
+    {% if import_progress.running %}
+    <h2>Importing artists...</h2>
+    <div id="progress-area"
+         hx-get="/import/progress-bar"
+         hx-trigger="load, every 1s"
+         hx-swap="innerHTML">
+    </div>
+    {% else %}
     <h2>No artists imported yet</h2>
     <p>Hit import to pull your artists from Spotify.</p>
     <br>
     <form action="/import" method="post">
         <button type="submit" class="btn">Import Artists</button>
     </form>
+    {% endif %}
 </div>
 
 {% else %}

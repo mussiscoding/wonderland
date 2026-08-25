@@ -7,7 +7,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 ## Global
 
 ### Layout
-- **Desktop**: horizontal nav bar with **Artists**, **Events**, **Genres**, **Admin** links. User area right-aligned: display name + "Switch" + "Log out" when logged in, or "Sign in" link when not
+- **Desktop**: horizontal nav bar with **Artists**, **Events**, **Genres**, **Admin** links. User area right-aligned: display name + "Switch" + "Log out" when logged in, or "Sign in" link when not (suppressed on `/login` itself)
 - **Mobile** (<=600px): hamburger button (top-left, fixed). Opens a left-side overlay panel (~70% width) with nav links and user area at the bottom. Tapping outside closes it.
 - Favicon: disco ball emoji (🪩)
 - Dark theme throughout
@@ -44,7 +44,8 @@ Describes the desired user interactions and page responses across all pages. Imp
 
 ### Empty states
 - No user logged in: "Connect Spotify to get started" + connect button
-- Logged in, no artists: "No artists imported yet" + Import button
+- Logged in, no artists, no import running: "No artists imported yet" + Import button
+- Logged in, no artists, import running: "Importing artists..." + polling progress bar (auto-refreshes to the artist list on completion) — no Import button
 
 ### Controls
 - **Search box**: filters artists by name. Results update live after 300ms pause in typing, no submit needed. URL updates to reflect current filters.
