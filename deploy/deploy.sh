@@ -30,6 +30,11 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
 fi
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
+
+if [ "$BRANCH" != "main" ]; then
+  red "On $BRANCH — only main can be deployed. Merge into main first."
+  exit 1
+fi
 LOCAL_SHA=$(git rev-parse HEAD)
 
 cyan "==> Pushing $BRANCH to origin"

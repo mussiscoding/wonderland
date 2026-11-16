@@ -6,6 +6,7 @@ __pycache__/
 data/.spotify_cache
 .spotipy_cache
 .spotify_cache
+.cache
 .cache-*
 *.egg-info/
 dist/
