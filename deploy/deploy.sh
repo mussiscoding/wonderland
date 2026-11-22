@@ -24,9 +24,8 @@ red()  { printf '\033[31m%s\033[0m\n' "$*"; }
 cd "$(dirname "$0")/.."
 
 if ! git diff --quiet || ! git diff --cached --quiet; then
-  red "Working tree has uncommitted changes. Commit or stash before deploying."
-  git status --short
-  exit 1
+  red "Uncommitted changes won't be deployed — only committed work ships:"
+  git status --short --untracked-files=no
 fi
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
