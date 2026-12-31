@@ -84,7 +84,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 
 ### Controls
 - **Search box**: filters events by title, venue, or artist name. Results update live after 300ms pause in typing. URL updates.
-- **City dropdown**: filters events by city (London / Berlin / All cities). Part of the main form — updates live via htmx. Default is London. URL param: `?city=london|berlin|all`.
+- **City dropdown**: filters events by city (London / Berlin / Edinburgh / Glasgow / All cities). Part of the main form — updates live via htmx. Default is London. URL param: `?city=london|berlin|edinburgh|glasgow|all`.
 - **Date range**: two native date inputs (from/to) that filter events by date. Part of the main form — updates live via htmx like search.
 - **Quick date buttons**: "Tonight", "This weekend", "This week", "This month", "All dates" — clicking one sets the date range inputs and triggers the filter. Pure client-side JS, no separate server logic.
 - **View dropdown**: filters the list to one of three views — `My artists` (default; only events with matched artists), `Saved` (only events the user has saved via the star on `/event/{id}`), or `All events`. Part of the main form — updates live via htmx. URL param: `?view=mine|saved|all`. Legacy `?show_all=1` URLs still work and alias to `view=all`.
@@ -200,7 +200,7 @@ Genre data is per-user — each user has their own genre classifications via `Us
 ## Admin (`/admin`)
 
 ### Content
-- **Fetch Events**: city selector (London / Berlin / Both) + Fetch button. Triggers background event fetch from sources that support the selected city. Redirects to progress page. Progress messages include city name.
+- **Fetch Events**: city selector (each city / All cities) + Fetch button. Triggers background event fetch from sources that support the selected city. Redirects to progress page. Progress messages include city name.
 
 ---
 

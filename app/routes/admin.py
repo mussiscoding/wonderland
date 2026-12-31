@@ -80,7 +80,7 @@ def run_fetch(
     if progress["running"]:
         return RedirectResponse(f"/admin/fetch/progress?city={city}", status_code=303)
 
-    cities = ALL_CITIES if city == "both" else [city]
+    cities = ALL_CITIES if city == "all" else [city]
     threading.Thread(target=_run_fetch_background, args=(user.id, cities), daemon=True).start()
     return RedirectResponse(f"/admin/fetch/progress?city={city}", status_code=303)
 

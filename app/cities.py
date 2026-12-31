@@ -23,6 +23,28 @@ CITY_CONFIG = {
         "eventbrite_venue_file": "data/eventbrite_venues_berlin.json",
         "scrapers": ["ra", "ticketmaster", "eventbrite"],
     },
+    "edinburgh": {
+        "label": "Edinburgh",
+        "currency": "£",
+        "ra_area_code": 341,
+        "ticketmaster": {"city": "Edinburgh", "countryCode": "GB"},
+        "dice_city": "edinburgh",
+        "skiddle": {"lat": 55.9533, "lon": -3.1883, "radius": 10},
+        "eventbrite_browse": "https://www.eventbrite.co.uk/d/united-kingdom--edinburgh/music--events/",
+        "eventbrite_venue_file": "data/eventbrite_venues_edinburgh.json",
+        "scrapers": ["ra", "dice", "skiddle", "ticketmaster", "eventbrite"],
+    },
+    "glasgow": {
+        "label": "Glasgow",
+        "currency": "£",
+        "ra_area_code": 340,
+        "ticketmaster": {"city": "Glasgow", "countryCode": "GB"},
+        "dice_city": "glasgow",
+        "skiddle": {"lat": 55.8642, "lon": -4.2518, "radius": 10},
+        "eventbrite_browse": "https://www.eventbrite.co.uk/d/united-kingdom--glasgow/music--events/",
+        "eventbrite_venue_file": "data/eventbrite_venues_glasgow.json",
+        "scrapers": ["ra", "dice", "skiddle", "ticketmaster", "eventbrite"],
+    },
 }
 
 ALL_CITIES = list(CITY_CONFIG.keys())

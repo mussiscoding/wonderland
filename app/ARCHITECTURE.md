@@ -110,4 +110,4 @@ Users choose a genre profile during onboarding (`/choose-profile`). "none" seeds
 
 ## Multi-City Support
 
-`cities.py` defines `CITY_CONFIG` with per-city scraper parameters (area codes, lat/lon, DMA IDs, geohashes). Currently configured: London, Berlin.
+`cities.py` defines `CITY_CONFIG` with per-city scraper parameters (area codes, lat/lon, DMA IDs, geohashes). Currently configured: London, Berlin, Edinburgh, Glasgow.
