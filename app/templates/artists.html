@@ -10,7 +10,7 @@
     <a href="/login" class="btn">Connect Spotify</a>
 </div>
 
-{% elif total_count == 0 %}
+{% elif library_count == 0 %}
 <div class="empty-state">
     {% if import_progress.running %}
     <h2>Importing artists...</h2>
@@ -38,6 +38,7 @@
           action="/artists" method="get" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
         <input type="text" name="q" value="{{ q }}" placeholder="Search artists...">
         <input type="hidden" name="sort" value="{{ sort }}">
+        {% if show_excluded %}<input type="hidden" name="show_excluded" value="1">{% endif %}
     </form>
 
     <div style="margin-left: auto; text-align: right;">
@@ -56,18 +57,28 @@
 </div>
 
 <div id="artist-results">
-<p class="count">{{ total_count }} artists</p>
+{% set keep = "&show_excluded=1" if show_excluded else "" %}
+<p class="count">
+    {{ total_count }} artists
+    {% if show_excluded %}
+    · <a href="/artists?q={{ q }}&sort={{ sort }}" class="count-link">hide excluded</a>
+    {% elif excluded_count %}
+    · {{ excluded_count }} excluded (<a href="/artists?q={{ q }}&sort={{ sort }}&show_excluded=1" class="count-link">show</a>)
+    {% endif %}
+</p>
 
+<form id="bulk-form" hx-post="/artists/exclude" hx-target="#artist-results" hx-select="#artist-results" hx-swap="outerHTML show:none">
 <table>
     <thead>
         <tr>
+            <th class="check-col"><input type="checkbox" id="bulk-all" aria-label="Select all" onchange="selectAllBulk(this.checked)"></th>
             <th style="white-space:nowrap;">
-                <a href="/artists?q={{ q }}&sort={% if sort == 'score' %}score_asc{% else %}score{% endif %}" class="sortable">
+                <a href="/artists?q={{ q }}&sort={% if sort == 'score' %}score_asc{% else %}score{% endif %}{{ keep }}" class="sortable">
                     Score{% if sort == 'score' %} ▼{% elif sort == 'score_asc' %} ▲{% endif %}
                 </a>
             </th>
             <th>
-                <a href="/artists?q={{ q }}&sort={% if sort == 'name' %}name_desc{% else %}name{% endif %}" class="sortable">
+                <a href="/artists?q={{ q }}&sort={% if sort == 'name' %}name_desc{% else %}name{% endif %}{{ keep }}" class="sortable">
                     Artist{% if sort == 'name' %} ▲{% elif sort == 'name_desc' %} ▼{% endif %}
                 </a>
             </th>
@@ -81,12 +92,13 @@
         {# Show divider between "likely relevant" and "probably not" at score 30 #}
         {% if sort == "score" and not divider_shown[0] and artist.effective_score < 30 %}
         <tr class="divider">
-            <td colspan="3">below this line: probably not going to dance to these</td>
+            <td colspan="4">below this line: probably not going to dance to these</td>
         </tr>
         {% set _ = divider_shown.__setitem__(0, true) %}
         {% endif %}
 
-        <tr>
+        <tr{% if artist.excluded %} class="row-excluded"{% endif %}>
+            <td class="check-col"><input type="checkbox" name="artist_ids" value="{{ artist.id }}" class="bulk-check" aria-label="Select {{ artist.name }}"></td>
             <td style="cursor:pointer;" onclick="openScoreModal({{ artist.id }}, '{{ artist.name | e }}', {{ artist.effective_score | round(0) | int }}, {{ 'true' if artist.manual_score is not none else 'false' }})">
                 {% set score = artist.effective_score %}
                 <div class="score-tip">
@@ -116,11 +128,18 @@
         {% endfor %}
     </tbody>
 </table>
+<div id="bulk-bar" class="bulk-bar" hidden>
+    <span id="bulk-count"></span>
+    <button type="submit" name="excluded" value="true" class="btn-tiny">Exclude</button>
+    {% if show_excluded %}<button type="submit" name="excluded" value="false" class="btn-tiny">Include</button>{% endif %}
+    <button type="button" class="btn-tiny" onclick="clearBulk()">Clear</button>
+</div>
+</form>
 </div>
 
 {% endif %}
 
-{% if current_user and total_count > 0 %}
+{% if current_user and library_count > 0 %}
 <div id="score-modal" onclick="if(event.target===this)this.style.display='none'"
      style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center;">
     <div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:24px;width:280px;">
@@ -146,6 +165,27 @@
 
 {% block scripts %}
 <script>
+function updateBulkBar() {
+    var n = document.querySelectorAll('.bulk-check:checked').length;
+    document.getElementById('bulk-bar').hidden = n === 0;
+    document.getElementById('bulk-count').textContent = n + ' selected';
+}
+
+function selectAllBulk(on) {
+    document.querySelectorAll('.bulk-check').forEach(function(el) { el.checked = on; });
+    updateBulkBar();
+}
+
+function clearBulk() {
+    document.getElementById('bulk-all').checked = false;
+    selectAllBulk(false);
+}
+
+// Delegated so it survives htmx swapping the results
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('bulk-check')) updateBulkBar();
+});
+
 function openScoreModal(artistId, artistName, currentScore, isManual) {
     var m = document.getElementById('score-modal');
     document.getElementById('score-modal-title').textContent = artistName;

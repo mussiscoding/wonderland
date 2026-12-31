@@ -275,6 +275,7 @@ def list_artists(
     q: str = "",
     genre: str = "",
     sort: str = "score",
+    show_excluded: str = "",
     session: Session = Depends(get_session),
 ):
     user = get_current_user(request, session)
@@ -292,6 +293,7 @@ def list_artists(
                 "current_user": None,
                 "genre_map": {},
                 "total_count": 0,
+                "library_count": 0,
                 "import_progress": _EMPTY_PROGRESS,
             },
         )
@@ -357,6 +359,10 @@ def list_artists(
         q_lower = q.lower()
         merged = [a for a in merged if q_lower in a["name"].lower()]
 
+    excluded_count = sum(1 for a in merged if a["excluded"])
+    if not show_excluded:
+        merged = [a for a in merged if not a["excluded"]]
+
     if sort == "score":
         merged.sort(key=lambda a: a["effective_score"], reverse=True)
     elif sort == "score_asc":
@@ -379,6 +385,9 @@ def list_artists(
             "current_user": user,
             "genre_map": genre_map,
             "total_count": len(merged),
+            "library_count": len(user_artists),
+            "excluded_count": excluded_count,
+            "show_excluded": show_excluded,
             "import_progress": progress,
         },
     )
@@ -389,7 +398,6 @@ def set_artist_score(
     request: Request,
     artist_id: int,
     manual_score: str = Form(""),
-    excluded: bool = Form(False),
     session: Session = Depends(get_session),
 ):
     user = get_current_user(request, session)
@@ -416,10 +424,46 @@ def set_artist_score(
         except ValueError:
             return RedirectResponse(f"/artist/{artist_id}", status_code=303)
 
-    user_artist.excluded = excluded
     session.add(user_artist)
     session.commit()
 
     # Redirect back to wherever the request came from
     referer = request.headers.get("referer", f"/artist/{artist_id}")
     return RedirectResponse(referer, status_code=303)
+
+
+@router.post("/artist/{artist_id}/exclude")
+def set_artist_excluded(
+    request: Request,
+    artist_id: int,
+    excluded: bool = Form(False),
+    session: Session = Depends(get_session),
+):
+    return _set_excluded(request, session, [artist_id], excluded, f"/artist/{artist_id}")
+
+
+@router.post("/artists/exclude")
+def bulk_set_excluded(
+    request: Request,
+    artist_ids: list[int] = Form([]),
+    excluded: bool = Form(False),
+    session: Session = Depends(get_session),
+):
+    return _set_excluded(request, session, artist_ids, excluded, "/artists")
+
+
+def _set_excluded(request: Request, session: Session, artist_ids: list[int], excluded: bool, fallback: str):
+    user = get_current_user(request, session)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    if artist_ids:
+        for ua in session.exec(
+            select(UserArtist).where(
+                UserArtist.user_id == user.id,
+                UserArtist.artist_id.in_(artist_ids),
+            )
+        ).all():
+            ua.excluded = excluded
+            session.add(ua)
+        session.commit()
+    return RedirectResponse(request.headers.get("referer", fallback), status_code=303)

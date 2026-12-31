@@ -52,13 +52,15 @@ Describes the desired user interactions and page responses across all pages. Imp
 - **Re-import button**: triggers background Spotify re-import. Shows inline progress indicator that polls every 1s until complete.
 
 ### Table
-- Columns: Score, Artist, Genres
+- Columns: select checkbox, Score, Artist, Genres
 - **Score**: clickable — opens a modal to set a manual score (0–100). Shows "manual" label when overridden, "excluded" when excluded.
 - **Score header**: clickable, toggles between descending (default, ▼) and ascending (▲)
 - **Artist header**: clickable, toggles between A-Z (▲) and Z-A (▼)
 - **Score divider**: when sorted by score descending, a dashed line appears between score 30 and below with text "below this line: probably not going to dance to these"
 - **Artist name**: clickable, links to artist detail page
 - **Genre tags**: shared component (see above)
+- **Excluded artists**: hidden by default. The count line reads "N artists · M excluded (show)"; "show" adds `?show_excluded=1` (kept across sort links and search), where excluded rows are dimmed and the line offers "hide excluded".
+- **Bulk exclude**: ticking row checkboxes (or the header checkbox for every visible row) shows a sticky bar at the bottom: "N selected · Exclude · Clear", plus "Include" when showing excluded. Actions post to `/artists/exclude` and re-render the list in place via htmx. Excluding only sets the flag: manual scores are untouched, and including again restores the artist as it was.
 
 ### Import progress
 - When import is running, an inline progress indicator appears next to the Re-import button
@@ -74,7 +76,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 
 ### Content (top to bottom)
 1. Single-row table with: Score, Artist name, Genre tags, Signals (same format as artist list). Score shows "manual"/"excluded" labels when applicable.
-2. **Manual score controls**: "Score manually" button (opens modal) + "Exclude artist" checkbox. "Clear manual score" available in modal when a manual score is set.
+2. **Manual score controls**: "Score manually" button (opens modal) + "Exclude artist" checkbox (auto-submits to `/artist/{id}/exclude`; setting a score and excluding are independent). "Clear manual score" available in modal when a manual score is set.
 3. **Upcoming events section**: table of future events where this artist has a match (past events are hidden). Columns: Date, Event, Venue, City, Price, Links. Sorted by date ascending. Shows "No upcoming events found for this artist." if none. Rows for events the user has saved render with a left-edge green stripe on the date cell (see Events page for details).
 4. Embedded Spotify artist player widget (iframe) + link to open in Spotify
 

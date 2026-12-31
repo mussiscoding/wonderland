@@ -46,7 +46,7 @@
     <button class="btn btn-outline" onclick="var m=document.getElementById('score-modal');m.style.display='flex';m.querySelector('input[name=manual_score]').focus();m.querySelector('input[name=manual_score]').select();" style="font-size:13px;padding:6px 12px;">
         {% if user_artist.manual_score is not none %}Edit manual score{% else %}Score manually{% endif %}
     </button>
-    <form method="post" action="/artist/{{ artist.id }}/score" style="display:flex;align-items:center;">
+    <form method="post" action="/artist/{{ artist.id }}/exclude" style="display:flex;align-items:center;">
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#888;">
             <input type="checkbox" name="excluded" value="true" {% if user_artist.excluded %}checked{% endif %}
                    onchange="this.form.submit()">
