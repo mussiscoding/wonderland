@@ -1,6 +1,8 @@
+import fcntl
 import logging
 import threading
 from datetime import date
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -8,10 +10,13 @@ from sqlmodel import Session, select
 
 from app.auth import get_current_user, get_spotify_client
 from app.database import get_session, engine
+from app.matching import match_progress, run_matching
 from app.models import Artist, ArtistGenre, Event, EventSource, Match, UserArtist, UserEvent
 from app.routes.events import count_user_matched_events
-from app.scoring import get_genre_map, score_breakdown
-from app.spotify import import_all_artists, import_progress, _get_progress, backfill_lastfm
+from app.scoring import get_genre_map, rescore_user_artists, score_breakdown
+from app.spotify import (
+    import_all_artists, import_progress, _get_progress, backfill_lastfm, backfill_missing_genres,
+)
 from app.templating import templates
 
 logger = logging.getLogger(__name__)
@@ -26,22 +31,66 @@ def _user_progress(user) -> dict:
     return _get_progress(user.id) if user else _EMPTY_PROGRESS
 
 
+# Shared with wonderland-fetch.service, so this never overlaps the nightly run
+_FETCH_LOCK = Path("/var/lock/wonderland-fetch.lock")
+
+
+def _try_fetch_lock():
+    """Take the fetch lock without waiting; returns the open lock file, or None if held."""
+    path = _FETCH_LOCK if _FETCH_LOCK.parent.is_dir() else Path("data/fetch.lock")
+    f = open(path, "a")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        return None
+    return f
+
+
+def _match_and_backfill(session: Session, user_id: int):
+    """Match the new library to events now, then fill in its genres, rather than
+    leaving both to the nightly run."""
+    progress = match_progress[user_id] = {"running": True, "done": False, "acknowledged": False}
+    try:
+        run_matching(session)
+        progress.update(running=False, done=True,
+                        matched_events=count_user_matched_events(session, user_id))
+        backfill_missing_genres(session, user_id)
+        rescore_user_artists(session, user_id)
+    except Exception as e:
+        logger.error(f"Post-import matching failed: {e}")
+        if progress["running"]:
+            progress.update(running=False, error=str(e))
+
+
 def _run_import_background(sp, user_id: int):
     """Run import in a background thread with its own DB session."""
     progress = _get_progress(user_id)
     with Session(engine) as session:
         try:
             summary = import_all_artists(sp, session, user_id)
+        except Exception as e:
+            logger.error(f"Background import failed: {e}")
+            progress.update(running=False, step=f"Error: {e}", done=False,
+                            error=str(e), acknowledged=False)
+            return
+
+        lock = _try_fetch_lock()
+        if not lock:
+            # Something else is matching; tonight's run picks this library up.
             progress.update(
                 total_artists=summary["total_artists"],
                 matched_events=count_user_matched_events(session, user_id),
                 acknowledged=False,
                 error=None,
             )
-        except Exception as e:
-            logger.error(f"Background import failed: {e}")
-            progress.update(running=False, step=f"Error: {e}", done=False,
-                            error=str(e), acknowledged=False)
+            return
+        # The matching notice takes over from the sync one
+        progress.update(total_artists=summary["total_artists"], acknowledged=True, error=None)
+        try:
+            _match_and_backfill(session, user_id)
+        finally:
+            lock.close()
 
 
 @router.post("/import")

@@ -15,12 +15,32 @@ from app.scoring import compute_auto_score, get_genre_map, rescore_user_artists,
 
 logger = logging.getLogger(__name__)
 
-MB_HEADERS = {"User-Agent": "wonderland/0.1 (personal gig finder)"}
+# MusicBrainz throttles user agents it can't contact hard (most requests 503).
+MB_HEADERS = {"User-Agent": "wonderland/0.1 ( https://wonderland.johng.me )"}
 MB_ARTIST = "https://musicbrainz.org/ws/2/artist/"
 MB_URL = "https://musicbrainz.org/ws/2/url/"
 
 LASTFM_API_KEY = settings.last_fm_api_key or None
 LASTFM_API_URL = "https://ws.audioscrobbler.com/2.0/"
+
+_mb_last_request = 0.0
+
+
+def _mb_get(url: str, params: dict) -> dict:
+    """GET from MusicBrainz at its 1 request/second limit, retrying its 503 throttling."""
+    global _mb_last_request
+    for attempt in range(4):
+        wait = _mb_last_request + 1.1 - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _mb_last_request = time.monotonic()
+        resp = httpx.get(url, params=params, headers=MB_HEADERS, timeout=10)
+        if resp.status_code != 503:
+            break
+        time.sleep(2 ** attempt)
+    resp.raise_for_status()
+    return resp.json()
+
 
 # Per-user import progress tracking: user_id -> progress dict
 import_progress: dict[int, dict] = {}
@@ -133,7 +153,7 @@ def import_all_artists(sp: spotipy.Spotify, session: Session, user_id: int) -> d
 
     # Seed using the user's chosen profile (set in /choose-profile). Long-tail
     # artists without Spotify genres get filled in later by the daily cron
-    # (backfill_all_missing_genres).
+    # (backfill_missing_genres).
     user = session.get(User, user_id)
     profile = (user.genre_profile if user else None) or "dance"
     seed_user_genres(session, user_id, profile_name=profile)
@@ -285,13 +305,9 @@ def _backfill_genres(
 
             # Try exact match via Spotify ID first
             spotify_url = f"https://open.spotify.com/artist/{sid}"
-            resp = httpx.get(
-                MB_URL,
-                params={"query": f'url:"{spotify_url}"', "fmt": "json"},
-                headers=MB_HEADERS,
-                timeout=10,
-            )
-            url_results = resp.json().get("urls", [])
+            url_results = _mb_get(
+                MB_URL, {"query": f'url:"{spotify_url}"', "fmt": "json"}
+            ).get("urls", [])
             if url_results:
                 relations = url_results[0].get("relation-list", [])
                 for rel_group in relations:
@@ -302,27 +318,15 @@ def _backfill_genres(
 
             # Fall back to name search
             if not mbid:
-                time.sleep(1.1)
-                resp = httpx.get(
-                    MB_ARTIST,
-                    params={"query": f'artist:"{name}"', "fmt": "json", "limit": 1},
-                    headers=MB_HEADERS,
-                    timeout=10,
-                )
-                results = resp.json().get("artists", [])
+                results = _mb_get(
+                    MB_ARTIST, {"query": f'artist:"{name}"', "fmt": "json", "limit": 1}
+                ).get("artists", [])
                 if results and results[0].get("score", 0) >= 90:
                     mbid = results[0]["id"]
 
             if mbid:
                 # Fetch tags for this artist
-                time.sleep(1.1)
-                resp2 = httpx.get(
-                    f"{MB_ARTIST}{mbid}",
-                    params={"inc": "tags", "fmt": "json"},
-                    headers=MB_HEADERS,
-                    timeout=10,
-                )
-                tags = resp2.json().get("tags", [])
+                tags = _mb_get(f"{MB_ARTIST}{mbid}", {"inc": "tags", "fmt": "json"}).get("tags", [])
 
                 top_tags = sorted(tags, key=lambda t: t.get("count", 0), reverse=True)
                 genres = [t["name"] for t in top_tags[:6] if t.get("count", 0) > 0]
@@ -339,11 +343,8 @@ def _backfill_genres(
             # Batch commit every 25 artists
             if (i + 1) % 25 == 0:
                 session.commit()
-
-            time.sleep(1.1)  # MusicBrainz rate limit
         except Exception as e:
             logger.warning(f"  MusicBrainz lookup failed for {name}: {e}")
-            time.sleep(1.1)
 
     # Commit any remaining staged updates
     session.commit()
@@ -359,15 +360,25 @@ def _backfill_genres(
         )
 
 
-def backfill_all_missing_genres(session: Session) -> dict:
-    """Sweep all Artist rows without any ArtistGenre entries and backfill via
-    MusicBrainz + Last.fm. Called from the daily cron; runs globally, not per-user.
+def backfill_missing_genres(session: Session, user_id: int | None = None) -> dict:
+    """Backfill genres via MusicBrainz + Last.fm for artists with no ArtistGenre rows:
+    the whole catalog (daily cron), or one user's library strongest-first (after import).
     """
     artists_with_genres = set(
         row for row in session.exec(select(ArtistGenre.artist_id).distinct()).all()
     )
-    all_artists = session.exec(select(Artist)).all()
-    missing = [a for a in all_artists if a.id not in artists_with_genres]
+    if user_id is None:
+        rows = [(a, {}) for a in session.exec(select(Artist)).all()]
+    else:
+        rows = [
+            (a, ua.source_signals or {})
+            for ua, a in session.exec(
+                select(UserArtist, Artist)
+                .join(Artist, Artist.id == UserArtist.artist_id)
+                .where(UserArtist.user_id == user_id)
+            ).all()
+        ]
+    missing = [(a, signals) for a, signals in rows if a.id not in artists_with_genres]
 
     if not missing:
         logger.info("No artists missing genres.")
@@ -375,10 +386,10 @@ def backfill_all_missing_genres(session: Session) -> dict:
 
     logger.info(f"Backfilling genres for {len(missing)} artists...")
     artist_data = {
-        a.spotify_id: {"name": a.name, "genres": [], "signals": {}}
-        for a in missing
+        a.spotify_id: {"name": a.name, "genres": [], "signals": signals}
+        for a, signals in missing
     }
-    existing_by_sid = {a.spotify_id: a for a in missing}
+    existing_by_sid = {a.spotify_id: a for a, _ in missing}
     progress = {"current": 0, "total": 0, "step": ""}
 
     _backfill_genres(None, artist_data, session, existing_by_sid, progress)

@@ -9,7 +9,7 @@ from app.auth import get_current_user
 from app.cities import CITY_CONFIG
 from app.database import get_session
 from app.models import Artist, Event, EventSource, Match, UserArtist, UserEvent
-from app.matching import normalise_name
+from app.matching import match_progress, normalise_name
 from app.scoring import compute_event_score
 from app.templating import templates
 
@@ -229,6 +229,7 @@ def list_events(
             "date_to": date_to,
             "city": city,
             "selected_cities": selected_cities,
+            "events_filling": match_progress.get(user.id, {}).get("running", False),
             "city_options": CITY_CONFIG,
             "current_user": user,
         },

@@ -8,6 +8,9 @@ from app.models import Artist, Event, Match
 
 logger = logging.getLogger(__name__)
 
+# Per-user progress of the matching run that follows an import: user_id -> progress dict
+match_progress: dict[int, dict] = {}
+
 FUZZY_THRESHOLD = 85
 
 # Suffixes to strip when normalising artist names

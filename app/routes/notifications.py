@@ -7,13 +7,14 @@ from sqlmodel import Session
 from app.auth import get_current_user
 from app.database import get_session
 from app.events import event_progress
+from app.matching import match_progress
 from app.spotify import import_progress
 from app.templating import templates, notifications
 
 router = APIRouter()
 
 # Maps notice kind -> the per-user progress dict it reads/acknowledges.
-_PROGRESS = {"artists": import_progress, "events": event_progress}
+_PROGRESS = {"artists": import_progress, "events": event_progress, "matching": match_progress}
 
 
 def _render(request: Request, user) -> HTMLResponse:
@@ -36,7 +37,7 @@ def get_notifications(request: Request, session: Session = Depends(get_session))
 @router.post("/notifications/dismiss", response_class=HTMLResponse)
 def dismiss_notification(
     request: Request,
-    kind: Literal["artists", "events"],
+    kind: Literal["artists", "events", "matching"],
     session: Session = Depends(get_session),
 ):
     user = get_current_user(request, session)

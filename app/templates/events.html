@@ -184,6 +184,9 @@
         <h2>No saved events match these filters</h2>
         <p><a href="/events?view=saved" style="color:#1db954;">Clear filters</a>.</p>
         {% endif %}
+    {% elif view == 'mine' and events_filling %}
+        <h2>Your events are filling in</h2>
+        <p>We're matching your artists to upcoming events now. This takes a few minutes, so check back shortly.</p>
     {% elif view == 'mine' %}
         <h2>No events found</h2>
         <p>No matched events yet. <a href="/events?city={{ city }}&view=all" style="color:#1db954;">Show all events</a> or <a href="/admin" style="color:#1db954;">fetch new events</a>.</p>

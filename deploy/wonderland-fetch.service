@@ -6,6 +6,6 @@ Type=oneshot
 User=deploy
 WorkingDirectory=/srv/wonderland
 EnvironmentFile=/etc/wonderland.env
-# flock prevents overlap with a manual /admin/fetch trigger — SQLite serialises
-# writes anyway, but two full scrape passes would burn API quota needlessly.
-ExecStart=/usr/bin/flock -n /var/lock/wonderland-fetch.lock /srv/wonderland/.venv/bin/python -m app.fetch_cli
+# Shares a lock with the matching run after an import; waits for it rather than
+# skipping the night.
+ExecStart=/usr/bin/flock -w 7200 /var/lock/wonderland-fetch.lock /srv/wonderland/.venv/bin/python -m app.fetch_cli

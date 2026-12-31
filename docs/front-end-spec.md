@@ -102,7 +102,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 Source links live on the `/event/{id}` detail page, reached via the event title.
 
 ### Empty state
-- **No matched events** (`view=mine`): suggests showing all events or fetching new ones.
+- **No matched events** (`view=mine`): suggests showing all events or fetching new ones. While the post-import matching run is going for this user, says "Your events are filling in" instead.
 - **No events at all** (`view=all`): prompts to fetch events from the Admin page.
 - **No saved events yet** (`view=saved`, no saves anywhere): prompts to open an event and tap the star.
 - **All your saved events have passed** (`view=saved`, saves exist but all in the past): links back to upcoming-event discovery.
@@ -214,9 +214,10 @@ Genre data is per-user — each user has their own genre classifications via `Us
 
 ### Sync notification toasts
 - A unified bottom-right toast stack surfaces background sync state, driven by server-side per-user progress (not the browser).
-- **Artists (all logged-in users)** — Spotify library sync: shows "Syncing your Spotify…" while running, then "Synced N artists — you match M upcoming events" on completion (M = upcoming matched-events count for that user).
+- **Artists (all logged-in users)** — Spotify library sync: shows "Syncing your Spotify…" while running, then "Synced N artists — you match M upcoming events" on completion (M = upcoming matched-events count for that user). If the post-import matching run starts, this toast is skipped in favour of the matching one.
+- **Matching (all logged-in users)** — after an import, if no other matching/nightly run holds the fetch lock, events are re-matched straight away: "Finding events for your artists…" while running, then "You match N upcoming events. We're still looking up genres…". Genre lookup for that user's artists carries on silently afterwards, then their artists are rescored. If the lock is held, nothing extra runs and the library is picked up by the nightly run.
 - **Events (admin only)** — event fetch: shows "Fetching events…" while running, then "Events fetch complete — X new, Y updated, Z unchanged" (new = first-seen, updated = existing events whose lineup gained artists, unchanged = re-seen with no change).
-- **Failures** show a dismissible error toast ("Library sync failed…" / "Event fetch failed…") rather than the running toast silently vanishing.
+- **Failures** show a dismissible error toast ("Library sync failed…" / "Event fetch failed…" / "Couldn't match your events yet…") rather than the running toast silently vanishing.
 - Running toasts have no close button (auto-replaced on completion); completion and error toasts persist until manually dismissed via × and never auto-dismiss.
 - Toasts appear on whatever page the user is on when a sync finishes, and re-appear on navigation until dismissed. If both an artists sync and an events fetch are active, both stack.
 - One poller serves the stack: it polls (every 2s) only while something is running and stops the moment everything is terminal — idle pages make zero requests. Non-admins never receive the events toast; logged-out users get nothing.
