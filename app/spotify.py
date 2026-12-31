@@ -621,7 +621,7 @@ def _process_playlist(sp: spotipy.Spotify, playlist_id: str, artist_data: dict):
     """Process a single playlist, extracting unique artists and track IDs."""
     seen_in_playlist: set[str] = set()
     try:
-        results = sp.playlist_tracks(playlist_id, limit=100)
+        results = sp.playlist_items(playlist_id, limit=100, additional_types=("track",))
         track_count = 0
         while results:
             for item in results.get("items", []):
