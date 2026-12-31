@@ -7,6 +7,7 @@
           method="get" action="/events" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
         <input type="text" name="q" value="{{ q }}" placeholder="Search events, venues, artists...">
         <input type="hidden" name="sort" value="{{ sort }}">
+        {% if artist_filter %}<input type="hidden" name="artist" value="{{ artist_filter.id }}">{% endif %}
 
         <input type="hidden" name="city" id="city-hidden" value="{{ city }}">
         <details class="city-picker">
@@ -80,6 +81,12 @@
 
 <div id="event-results">
 <span class="count">{{ total_count }} event{{ 's' if total_count != 1 }}</span>
+{% if artist_filter %}
+<span class="filter-pill-active">
+    with <a href="/artist/{{ artist_filter.id }}">{{ artist_filter.name }}</a>
+    <a href="/events?q={{ q }}&city={{ city }}&view={{ view }}&sort={{ sort }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" class="filter-pill-clear" aria-label="Clear artist filter">&times;</a>
+</span>
+{% endif %}
 
 {% if events %}
 <table style="table-layout:fixed;">
@@ -94,12 +101,12 @@
     <thead>
         <tr>
             <th style="white-space:nowrap;">
-                <a href="/events?q={{ q }}&city={{ city }}&sort={% if sort == 'score' %}score_asc{% else %}score{% endif %}&view={{ view }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" class="sortable">
+                <a href="/events?q={{ q }}&city={{ city }}&sort={% if sort == 'score' %}score_asc{% else %}score{% endif %}&view={{ view }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if artist_filter %}&artist={{ artist_filter.id }}{% endif %}" class="sortable">
                     Score{% if sort == 'score' %} ▼{% elif sort == 'score_asc' %} ▲{% endif %}
                 </a>
             </th>
             <th style="white-space:nowrap;">
-                <a href="/events?q={{ q }}&city={{ city }}&sort={% if sort == 'date' %}date_desc{% else %}date{% endif %}&view={{ view }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" class="sortable">
+                <a href="/events?q={{ q }}&city={{ city }}&sort={% if sort == 'date' %}date_desc{% else %}date{% endif %}&view={{ view }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if artist_filter %}&artist={{ artist_filter.id }}{% endif %}" class="sortable">
                     Date{% if sort == 'date' %} ▲{% elif sort == 'date_desc' %} ▼{% endif %}
                 </a>
             </th>

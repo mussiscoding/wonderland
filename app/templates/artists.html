@@ -82,6 +82,11 @@
                     Artist{% if sort == 'name' %} ▲{% elif sort == 'name_desc' %} ▼{% endif %}
                 </a>
             </th>
+            <th style="white-space:nowrap;width:1%;text-align:right;">
+                <a href="/artists?q={{ q }}&sort={% if sort == 'events' %}events_asc{% else %}events{% endif %}{{ keep }}" class="sortable">
+                    Events{% if sort == 'events' %} ▼{% elif sort == 'events_asc' %} ▲{% endif %}
+                </a>
+            </th>
         </tr>
     </thead>
     <tbody>
@@ -91,7 +96,7 @@
         {# Divider at score 30 between artists you listen to a lot and the rest #}
         {% if sort == "score" and not divider_shown[0] and artist.effective_score < 30 %}
         <tr class="divider">
-            <td colspan="3">lighter listening below this line</td>
+            <td colspan="4">lighter listening below this line</td>
         </tr>
         {% set _ = divider_shown.__setitem__(0, true) %}
         {% endif %}
@@ -119,6 +124,13 @@
                 {% endif %}
             </td>
             <td><a href="/artist/{{ artist.id }}">{{ artist.name }}</a></td>
+            <td style="text-align:right;">
+                {% if artist.event_count %}
+                <a href="/events?artist={{ artist.id }}&city=all&view=all&sort=date" class="event-count">{{ artist.event_count }}</a>
+                {% else %}
+                <span class="event-count-none">–</span>
+                {% endif %}
+            </td>
         </tr>
         {% endfor %}
     </tbody>

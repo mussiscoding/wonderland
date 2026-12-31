@@ -1,12 +1,12 @@
 import fcntl
 import logging
 import threading
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.auth import get_current_user, get_spotify_client
 from app.database import get_session, engine
@@ -262,6 +262,15 @@ def list_artists(
             ).all()
         }
 
+    # Upcoming events per artist, any city (matches the events page's artist filter)
+    today_start = datetime.combine(date.today(), datetime.min.time())
+    event_counts = dict(session.exec(
+        select(Match.artist_id, func.count(func.distinct(Match.event_id)))
+        .join(Event, Event.id == Match.event_id)
+        .where(Event.date >= today_start)
+        .group_by(Match.artist_id)
+    ).all())
+
     # Build merged artist+score objects for the template
     merged = []
     for ua in user_artists:
@@ -275,6 +284,7 @@ def list_artists(
             "auto_score": ua.auto_score,
             "manual_score": ua.manual_score,
             "excluded": ua.excluded,
+            "event_count": event_counts.get(artist.id, 0),
             "breakdown": score_breakdown(ua.source_signals or {}),
             "spotify_id": artist.spotify_id,
         })
@@ -295,6 +305,10 @@ def list_artists(
         merged.sort(key=lambda a: a["name"].lower())
     elif sort == "name_desc":
         merged.sort(key=lambda a: a["name"].lower(), reverse=True)
+    elif sort == "events":
+        merged.sort(key=lambda a: (a["event_count"], a["effective_score"]), reverse=True)
+    elif sort == "events_asc":
+        merged.sort(key=lambda a: (a["event_count"], -a["effective_score"]))
 
     progress = _get_progress(user.id)
 

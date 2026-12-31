@@ -56,6 +56,7 @@ def list_events(
     date_from: str = "",
     date_to: str = "",
     city: str = "london",
+    artist: int | None = None,
     session: Session = Depends(get_session),
 ):
     user = get_current_user(request, session)
@@ -94,6 +95,12 @@ def list_events(
     artists_by_id = {
         a.id: a for a in session.exec(select(Artist)).all()
     }
+
+    # Only events with this artist on the lineup (from the artists page)
+    artist_filter = artists_by_id.get(artist) if artist else None
+    if artist_filter:
+        artist_event_ids = {m.event_id for m in matches if m.artist_id == artist_filter.id}
+        events = [e for e in events if e.id in artist_event_ids]
 
     # Load current user's UserArtist data for scoring
     user_artists = session.exec(
@@ -229,6 +236,7 @@ def list_events(
             "date_to": date_to,
             "city": city,
             "selected_cities": selected_cities,
+            "artist_filter": artist_filter,
             "events_filling": match_progress.get(user.id, {}).get("running", False),
             "city_options": CITY_CONFIG,
             "current_user": user,

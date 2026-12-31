@@ -48,10 +48,11 @@ Describes the desired user interactions and page responses across all pages. Imp
 - **Re-import button**: triggers background Spotify re-import. Shows inline progress indicator that polls every 1s until complete.
 
 ### Table
-- Columns: select checkbox, Score, Artist
+- Columns: select checkbox, Score, Artist, Events
 - **Score**: clickable — opens a modal to set a manual score (0–100). Shows "manual" label when overridden, "excluded" when excluded.
 - **Score header**: clickable, toggles between descending (default, ▼) and ascending (▲)
 - **Artist header**: clickable, toggles between A-Z (▲) and Z-A (▼)
+- **Events column**: number of upcoming events (any city) with this artist on the lineup, or "–" if none. The number links to `/events?artist={id}&city=all&view=all&sort=date`. Header sorts by event count (most first, then ascending), ties broken by score.
 - **Score divider**: when sorted by score descending, a dashed line appears between score 30 and below with text "lighter listening below this line"
 - **Artist name**: clickable, links to artist detail page
 - **Excluded artists**: hidden by default. The count line reads "N artists · M excluded (show)"; "show" adds `?show_excluded=1` (kept across sort links and search), where excluded rows are dimmed and the line offers "hide excluded".
@@ -93,6 +94,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 - **Date header**: clickable, toggles between ascending (earliest first, ▲) and descending (▼)
 - **Date**: formatted as "Mon 01/06"
 - **Event title**: clickable, links to `/event/{id}` detail page
+- **Artist filter**: `?artist={id}` limits the list to events with that artist on the lineup. Shown as a "with {artist} ×" pill beside the count; the name links to the artist page and × clears the filter. Kept across sort links and filter changes.
 - **Lineup**: all artists as pills — matched artists highlighted in magenta (sorted first), others in grey. Capped at 6 with "+N" overflow. Matched artist pills link to `/artist/{id}`.
 - **Saved-event indicator**: rows for events the user has saved render with a left-edge magenta stripe on the score cell (the row's first column). No extra column is added; the marker uses the row's existing vertical space via an inset box-shadow so it never shifts layout. Rows also carry `aria-label="Saved event"` for screen readers.
 
