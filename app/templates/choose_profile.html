@@ -12,31 +12,31 @@
     .profile-picker label {
         display: flex; align-items: center; gap: 12px;
         padding: 14px 16px; cursor: pointer;
-        background: #111; border: 1px solid #2a2a2a; border-radius: 8px;
+        background: #120e17; border: 1px solid #271f2f; border-radius: 8px;
         color: #ccc; font-size: 15px;
         transition: border-color 0.15s, background 0.15s, color 0.15s;
     }
     .profile-picker label:hover {
-        border-color: #333; background: #161616; color: #fff;
+        border-color: #372b42; background: #16111b; color: #fff;
     }
     .profile-picker input[type="radio"]:checked + label {
-        border-color: #1db954; background: rgba(29,185,84,0.08); color: #fff;
+        border-color: #f064ec; background: rgba(240,100,236,0.08); color: #fff;
     }
     .profile-picker input[type="radio"]:focus-visible + label {
-        outline: 2px solid #1db954; outline-offset: 2px;
+        outline: 2px solid #f064ec; outline-offset: 2px;
     }
     .profile-picker .dot {
         width: 16px; height: 16px; border-radius: 50%;
-        border: 1.5px solid #444; flex-shrink: 0;
+        border: 1.5px solid #483954; flex-shrink: 0;
         transition: border-color 0.15s;
         position: relative;
     }
     .profile-picker input[type="radio"]:checked + label .dot {
-        border-color: #1db954;
+        border-color: #f064ec;
     }
     .profile-picker input[type="radio"]:checked + label .dot::after {
         content: ""; position: absolute; inset: 3px;
-        border-radius: 50%; background: #1db954;
+        border-radius: 50%; background: #f064ec;
     }
     .profile-picker .label-title { flex: 1; }
     .profile-picker .label-sub { color: #888; font-size: 13px; }

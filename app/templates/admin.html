@@ -2,7 +2,7 @@
 {% block content %}
 <h2 style="margin-bottom: 20px;">Admin</h2>
 
-<div style="background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 20px; max-width: 500px;">
+<div style="background: #1a1420; border: 1px solid #372b42; border-radius: 8px; padding: 20px; max-width: 500px;">
     <h3 style="margin-bottom: 12px;">Fetch Events</h3>
     <p style="color: #888; font-size: 13px; margin-bottom: 16px;">Scrape events from RA, Ticketmaster, Eventbrite, etc. This takes a few minutes.</p>
     <form method="post" action="/admin/fetch" style="display:flex;gap:8px;align-items:center;">
@@ -15,18 +15,18 @@
         <button class="btn" type="submit">Fetch Events</button>
     </form>
     {% if progress and progress.running %}
-    <p style="color: #f0b429; margin-top: 12px; font-size: 13px;">Fetch in progress: {{ progress.step }}</p>
+    <p style="color: #ff9e8a; margin-top: 12px; font-size: 13px;">Fetch in progress: {{ progress.step }}</p>
     {% endif %}
 </div>
 
-<div style="background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 20px; max-width: 500px; margin-top: 16px;">
+<div style="background: #1a1420; border: 1px solid #372b42; border-radius: 8px; padding: 20px; max-width: 500px; margin-top: 16px;">
     <h3 style="margin-bottom: 12px;">Resolve Lineup Artists</h3>
     <p style="color: #888; font-size: 13px; margin-bottom: 16px;">Search Spotify for artists in event lineups that aren't in the database yet. Only processes events with at least one matched artist.</p>
     <form method="post" action="/admin/resolve">
         <button class="btn" type="submit">Resolve Artists</button>
     </form>
     {% if resolve_progress and resolve_progress.running %}
-    <p style="color: #f0b429; margin-top: 12px; font-size: 13px;">Resolving: {{ resolve_progress.step }} ({{ resolve_progress.current }}/{{ resolve_progress.total }})</p>
+    <p style="color: #ff9e8a; margin-top: 12px; font-size: 13px;">Resolving: {{ resolve_progress.step }} ({{ resolve_progress.current }}/{{ resolve_progress.total }})</p>
     {% endif %}
 </div>
 {% endblock %}

@@ -7,31 +7,31 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪩</text></svg>">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-    <meta name="theme-color" content="#0a0a0a">
+    <meta name="theme-color" content="#0c090e">
     <script src="/static/htmx.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #0a0a0a;
+            background: #0c090e;
             color: #e0e0e0;
             line-height: 1.6;
         }
         .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
         h1 { font-size: 1.8em; margin-bottom: 4px; }
-        h1 span { color: #1db954; }
+        h1 span { color: #f064ec; }
         .subtitle { color: #888; margin-bottom: 24px; }
 
         /* Desktop nav */
         nav.desktop-nav { display: flex; gap: 16px; margin-bottom: 24px; align-items: center; }
         nav.desktop-nav a {
-            color: #1db954;
+            color: #f064ec;
             text-decoration: none;
             padding: 6px 12px;
             border-radius: 4px;
             transition: background 0.2s;
         }
-        nav.desktop-nav a:hover { background: #1a1a1a; }
+        nav.desktop-nav a:hover { background: #1a1420; }
         .user-area { margin-left: auto; display: flex; gap: 12px; align-items: center; font-size: 13px; }
         .user-area .user-name { color: #888; }
         .user-area a { color: #666; font-size: 12px; padding: 4px 8px; }
@@ -40,7 +40,7 @@
         .hamburger-btn {
             display: none;
             position: fixed; top: 12px; left: 12px; z-index: 200;
-            background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
+            background: #1a1420; border: 1px solid #372b42; color: #e0e0e0;
             width: 40px; height: 40px; border-radius: 6px; cursor: pointer;
             font-size: 20px; line-height: 1;
             align-items: center; justify-content: center;
@@ -53,16 +53,16 @@
         .nav-overlay.open { display: block; }
         .nav-panel {
             position: fixed; top: 0; left: 0; width: 70%; max-width: 280px; height: 100%;
-            background: #111; border-right: 1px solid #333; z-index: 160;
+            background: #120e17; border-right: 1px solid #372b42; z-index: 160;
             padding: 60px 20px 20px; display: flex; flex-direction: column; gap: 0;
         }
         .nav-panel a {
-            color: #1db954; text-decoration: none; padding: 12px 0;
-            font-size: 18px; border-bottom: 1px solid #1a1a1a;
+            color: #f064ec; text-decoration: none; padding: 12px 0;
+            font-size: 18px; border-bottom: 1px solid #1a1420;
         }
-        .nav-panel a:hover { color: #1ed760; }
+        .nav-panel a:hover { color: #f492f2; }
         .nav-panel .nav-user-area {
-            margin-top: auto; padding-top: 16px; border-top: 1px solid #333;
+            margin-top: auto; padding-top: 16px; border-top: 1px solid #372b42;
             display: flex; flex-direction: column; gap: 8px;
         }
         .nav-panel .nav-user-area .user-name { color: #888; font-size: 14px; }
@@ -73,110 +73,110 @@
             align-items: center;
         }
         input[type="text"] {
-            background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
+            background: #1a1420; border: 1px solid #372b42; color: #e0e0e0;
             padding: 8px 12px; border-radius: 4px; font-size: 14px;
             width: 250px;
         }
-        input[type="text"]:focus, input[type="date"]:focus { outline: none; border-color: #1db954; }
+        input[type="text"]:focus, input[type="date"]:focus { outline: none; border-color: #f064ec; }
         input[type="date"] {
-            background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
+            background: #1a1420; border: 1px solid #372b42; color: #e0e0e0;
             padding: 8px 12px; border-radius: 4px; font-size: 14px;
             color-scheme: dark;
         }
         .city-picker { position: relative; }
         .city-picker summary {
             list-style: none; cursor: pointer; white-space: nowrap;
-            background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
+            background: #1a1420; border: 1px solid #372b42; color: #e0e0e0;
             padding: 8px 12px; border-radius: 4px; font-size: 14px;
         }
         .city-picker summary::-webkit-details-marker { display: none; }
         .city-picker summary::after { content: " ▾"; color: #888; }
-        .city-picker[open] summary { border-color: #1db954; }
+        .city-picker[open] summary { border-color: #f064ec; }
         .city-picker-panel {
             position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 180px;
-            background: #111; border: 1px solid #333; border-radius: 6px; padding: 8px;
+            background: #120e17; border: 1px solid #372b42; border-radius: 6px; padding: 8px;
             display: flex; flex-direction: column; gap: 2px;
         }
         .city-picker-panel label {
             display: flex; gap: 8px; align-items: center; padding: 6px 4px;
             font-size: 14px; color: #e0e0e0; cursor: pointer;
         }
-        .city-picker-panel input { accent-color: #1db954; width: 16px; height: 16px; }
+        .city-picker-panel input { accent-color: #f064ec; width: 16px; height: 16px; }
         .city-picker-panel .btn-tiny { margin-top: 4px; align-self: flex-start; }
         select {
-            background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
+            background: #1a1420; border: 1px solid #372b42; color: #e0e0e0;
             padding: 8px 12px; border-radius: 4px; font-size: 14px;
         }
         .btn {
-            background: #1db954; color: #000; border: 1px solid #1db954; padding: 8px 16px;
+            background: #f064ec; color: #000; border: 1px solid #f064ec; padding: 8px 16px;
             border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 600;
             text-decoration: none; display: inline-block;
         }
-        .btn:hover { background: #1ed760; }
+        .btn:hover { background: #f492f2; }
         nav.desktop-nav a.btn { color: #000; }
-        nav.desktop-nav a.btn:hover { background: #1ed760; }
+        nav.desktop-nav a.btn:hover { background: #f492f2; }
         .btn-outline {
-            background: transparent; border: 1px solid #333; color: #e0e0e0;
+            background: transparent; border: 1px solid #372b42; color: #e0e0e0;
         }
-        .btn-outline:hover { border-color: #1db954; color: #fff; }
+        .btn-outline:hover { border-color: #f064ec; color: #fff; }
 
         .btn-tiny {
-            background: #1a1a1a; border: 1px solid #333; color: #888;
+            background: #1a1420; border: 1px solid #372b42; color: #888;
             padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;
             font-weight: 600;
         }
-        .btn-tiny:hover { border-color: #1db954; color: #1db954; }
-        .btn-tiny.active-high { background: #1db954; color: #000; border-color: #1db954; }
-        .btn-tiny.active-medium { background: #f0b429; color: #000; border-color: #f0b429; }
-        .btn-tiny.active-low { background: #444; color: #fff; border-color: #444; }
+        .btn-tiny:hover { border-color: #f064ec; color: #f064ec; }
+        .btn-tiny.active-high { background: #f064ec; color: #000; border-color: #f064ec; }
+        .btn-tiny.active-medium { background: #ff9e8a; color: #000; border-color: #ff9e8a; }
+        .btn-tiny.active-low { background: #483954; color: #fff; border-color: #483954; }
 
         .count { color: #888; font-size: 14px; }
         .count-link { color: #888; text-decoration: underline; }
         .check-col { width: 28px; padding-right: 0 !important; }
-        .check-col input { accent-color: #1db954; width: 16px; height: 16px; cursor: pointer; }
+        .check-col input { accent-color: #f064ec; width: 16px; height: 16px; cursor: pointer; }
         .row-excluded td { opacity: 0.45; }
         .bulk-bar {
             position: sticky; bottom: 12px; z-index: 10; display: flex; gap: 8px; align-items: center;
             width: fit-content; margin: 0 auto 12px; padding: 8px 12px;
-            background: #111; border: 1px solid #1db954; border-radius: 6px; font-size: 14px;
+            background: #120e17; border: 1px solid #f064ec; border-radius: 6px; font-size: 14px;
         }
         .bulk-bar[hidden] { display: none; }
 
         table { width: 100%; border-collapse: collapse; }
         th {
-            text-align: left; padding: 10px 12px; border-bottom: 2px solid #222;
+            text-align: left; padding: 10px 12px; border-bottom: 2px solid #211a27;
             color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
         }
-        td { padding: 10px 12px; border-bottom: 1px solid #1a1a1a; }
+        td { padding: 10px 12px; border-bottom: 1px solid #1a1420; }
         td a { color: #e0e0e0; text-decoration: none; }
-        td a:hover { color: #1db954; }
-        tr:hover { background: #111; }
+        td a:hover { color: #f064ec; }
+        tr:hover { background: #120e17; }
 
         .score {
             font-weight: 700; font-size: 16px;
             display: inline-block; min-width: 40px; text-align: center;
         }
-        .score-high { color: #1db954; }
-        .score-med { color: #f0b429; }
+        .score-high { color: #f064ec; }
+        .score-med { color: #ff9e8a; }
         .score-low { color: #666; }
 
         /* Saved-event marker: left-edge stripe on first cell, no layout shift */
-        tr.saved td:first-child { box-shadow: inset 3px 0 0 #1db954; }
-        .btn-saved { background: #1db954; color: #000; border-color: #1db954; }
-        .btn-saved:hover { background: #1ed760; border-color: #1ed760; color: #000; }
+        tr.saved td:first-child { box-shadow: inset 3px 0 0 #f064ec; }
+        .btn-saved { background: #f064ec; color: #000; border-color: #f064ec; }
+        .btn-saved:hover { background: #f492f2; border-color: #f492f2; color: #000; }
 
         .genre-tags-wrap {
             display: flex; flex-wrap: wrap; overflow: hidden;
         }
         .genre-tag {
-            display: inline-block; background: #1a1a1a; border: 1px solid #333;
+            display: inline-block; background: #1a1420; border: 1px solid #372b42;
             padding: 2px 8px; border-radius: 12px; font-size: 11px; margin: 2px 2px;
             color: #aaa;
         }
         a.genre-tag { text-decoration: none; }
-        .genre-tag.high { border-color: #1db954; color: #1db954; }
-        .genre-tag.medium { border-color: #f0b429; color: #f0b429; }
-        .genre-tag.low { color: #666; border-color: #2a2a2a; }
+        .genre-tag.high { border-color: #f064ec; color: #f064ec; }
+        .genre-tag.medium { border-color: #ff9e8a; color: #ff9e8a; }
+        .genre-tag.low { color: #666; border-color: #271f2f; }
 
         .signals { font-size: 12px; color: #666; }
         .signals span { margin-right: 8px; }
@@ -187,7 +187,7 @@
         .score-tip .tip-content {
             display: none; position: absolute; top: 100%; left: 0;
             z-index: 50;
-            background: #1a1a1a; border: 1px solid #333; border-radius: 6px;
+            background: #1a1420; border: 1px solid #372b42; border-radius: 6px;
             padding: 10px 14px; margin-top: 4px; white-space: nowrap;
             min-width: 150px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
         }
@@ -198,16 +198,16 @@
             display: flex; justify-content: space-between; gap: 12px;
             line-height: 1.7;
         }
-        .breakdown-pts { color: #1db954; text-align: right; min-width: 36px; }
+        .breakdown-pts { color: #f064ec; text-align: right; min-width: 36px; }
         .breakdown-label { color: #999; text-align: left; flex: 1; }
         .breakdown-divider {
-            border-top: 1px solid #333; margin: 2px 0;
+            border-top: 1px solid #372b42; margin: 2px 0;
         }
         .breakdown-total .breakdown-pts { color: #e0e0e0; font-weight: 700; }
         .breakdown-total .breakdown-label { color: #e0e0e0; font-weight: 700; }
 
         .divider {
-            border-top: 2px dashed #333; margin: 4px 0;
+            border-top: 2px dashed #372b42; margin: 4px 0;
         }
         .divider td {
             padding: 8px 12px; color: #666; font-size: 12px; font-style: italic;
@@ -221,11 +221,11 @@
 
         .progress-step { color: #888; margin-bottom: 16px; }
         .progress-bar-track {
-            width: 100%; max-width: 400px; height: 8px; background: #1a1a1a;
+            width: 100%; max-width: 400px; height: 8px; background: #1a1420;
             border-radius: 4px; margin: 0 auto 12px; overflow: hidden;
         }
         .progress-bar-fill {
-            height: 100%; background: #1db954; border-radius: 4px;
+            height: 100%; background: #f064ec; border-radius: 4px;
             transition: width 0.3s ease;
         }
         .progress-count { color: #666; font-size: 14px; }
@@ -233,7 +233,7 @@
         a.sortable {
             color: #888; text-decoration: none; cursor: pointer;
         }
-        a.sortable:hover { color: #1db954; }
+        a.sortable:hover { color: #f064ec; }
 
         .controls select,
         .controls input[type="text"],
@@ -245,7 +245,7 @@
         }
 
         .toggle-wrap {
-            display: inline-flex; background: #1a1a1a; border: 1px solid #333;
+            display: inline-flex; background: #1a1420; border: 1px solid #372b42;
             border-radius: 4px; overflow: hidden; align-items: stretch;
         }
         .toggle-opt {
@@ -255,17 +255,17 @@
             transition: background 0.2s, color 0.2s;
         }
         .toggle-opt.active {
-            background: #1db954; color: #000;
+            background: #f064ec; color: #000;
         }
         .toggle-opt:not(.active):hover { color: #e0e0e0; }
 
         .source-icon {
-            display: block; background: #1a1a1a; border: 1px solid #333;
+            display: block; background: #1a1420; border: 1px solid #372b42;
             color: #888; padding: 2px 5px; border-radius: 3px; font-size: 10px;
             font-weight: 700; text-decoration: none; margin: 1px auto;
             line-height: 1.2; text-align: center;
         }
-        .source-icon:hover { border-color: #1db954; color: #1db954; }
+        .source-icon:hover { border-color: #f064ec; color: #f064ec; }
 
         .htmx-indicator { opacity: 0; transition: opacity 0.2s; }
         .htmx-request .htmx-indicator { opacity: 1; }
@@ -276,19 +276,19 @@
             display: flex; flex-direction: column; gap: 10px; max-width: 360px;
         }
         .toast {
-            background: #1a1a1a; border: 1px solid #1db954; border-radius: 8px;
+            background: #1a1420; border: 1px solid #f064ec; border-radius: 8px;
             padding: 14px 16px; display: flex; align-items: center; gap: 14px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.5);
             color: #e0e0e0; font-size: 14px;
         }
-        .toast-running { border-color: #333; color: #aaa; }
+        .toast-running { border-color: #372b42; color: #aaa; }
         .toast-error { border-color: #e0245e; }
         .toast-msg { line-height: 1.4; }
         .toast-close {
             background: none; border: none; color: #888; cursor: pointer;
             font-size: 20px; line-height: 1; padding: 0 2px; margin-left: auto;
         }
-        .toast-close:hover { color: #1db954; }
+        .toast-close:hover { color: #f064ec; }
         @media (max-width: 600px) {
             .toast-stack { left: 12px; right: 12px; bottom: 12px; max-width: none; }
         }
@@ -320,7 +320,7 @@
             .desktop-filter-row { display: none !important; }
             .mobile-filter-row { display: flex !important; }
             .date-picker-dropdown {
-                background: #111; border: 1px solid #333; border-radius: 6px;
+                background: #120e17; border: 1px solid #372b42; border-radius: 6px;
                 padding: 12px; margin-top: -12px; margin-bottom: 12px;
             }
         }
@@ -366,7 +366,7 @@
                 <a href="/login?switch=1">Switch account</a>
                 <a href="/logout">Log out</a>
                 {% elif request.url.path != '/login' %}
-                <a href="/login" style="color:#1db954;">Sign in</a>
+                <a href="/login" style="color:#f064ec;">Sign in</a>
                 {% endif %}
             </div>
         </div>

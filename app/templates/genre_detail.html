@@ -13,7 +13,7 @@
             {{ genre.category or "unclassified" }}
         </span>
         <span class="classify-popup" hidden
-              style="position:absolute;top:100%;left:0;margin-top:4px;gap:4px;background:#0a0a0a;padding:6px;border-radius:4px;border:1px solid #333;z-index:10;">
+              style="position:absolute;top:100%;left:0;margin-top:4px;gap:4px;background:#0c090e;padding:6px;border-radius:4px;border:1px solid #372b42;z-index:10;">
             <form hx-post="/genres/{{ genre_name | urlencode }}/classify" hx-on::after-request="location.reload()" style="display:inline;">
                 <input type="hidden" name="category" value="high">
                 <button type="submit" class="btn-tiny {% if genre.category == 'high' %}active-high{% endif %}">H</button>

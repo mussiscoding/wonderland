@@ -30,13 +30,13 @@ Describes the desired user interactions and page responses across all pages. Imp
 
 ### Genre tags (shared component)
 - Appear on Artists, Artist Detail, Genre Detail, and Events pages
-- Pill-shaped tags showing genre name, colour-coded by user's classification: green (high), amber (medium), grey (low/unclassified)
+- Pill-shaped tags showing genre name, colour-coded by user's classification: magenta (high), coral (medium), grey (low/unclassified)
 - Clickable — link to `/genre/{name}` detail page
 - Visually identical whether clickable or not (no underline, no link colour)
 - When many genres: show all that fit in 2 rows, overflow hidden (height computed dynamically from actual tag size)
 
 ### Score display (shared component)
-- Bold number, colour-coded: green (50+), amber (30-49), grey (<30)
+- Bold number, colour-coded: magenta (50+), coral (30-49), grey (<30)
 
 ---
 
@@ -77,7 +77,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 ### Content (top to bottom)
 1. Single-row table with: Score, Artist name, Genre tags, Signals (same format as artist list). Score shows "manual"/"excluded" labels when applicable.
 2. **Manual score controls**: "Score manually" button (opens modal) + "Exclude artist" checkbox (auto-submits to `/artist/{id}/exclude`; setting a score and excluding are independent). "Clear manual score" available in modal when a manual score is set.
-3. **Upcoming events section**: table of future events where this artist has a match (past events are hidden). Columns: Date, Event, Venue, City, Price, Links. Sorted by date ascending. Shows "No upcoming events found for this artist." if none. Rows for events the user has saved render with a left-edge green stripe on the date cell (see Events page for details).
+3. **Upcoming events section**: table of future events where this artist has a match (past events are hidden). Columns: Date, Event, Venue, City, Price, Links. Sorted by date ascending. Shows "No upcoming events found for this artist." if none. Rows for events the user has saved render with a left-edge magenta stripe on the date cell (see Events page for details).
 4. Embedded Spotify artist player widget (iframe) + link to open in Spotify
 
 ---
@@ -98,8 +98,8 @@ Describes the desired user interactions and page responses across all pages. Imp
 - **Date header**: clickable, toggles between ascending (earliest first, ▲) and descending (▼)
 - **Date**: formatted as "Mon 01/06"
 - **Event title**: clickable, links to `/event/{id}` detail page
-- **Lineup**: all artists as pills — matched artists highlighted in green (sorted first), others in grey. Capped at 6 with "+N" overflow. Matched artist pills link to `/artist/{id}`.
-- **Saved-event indicator**: rows for events the user has saved render with a left-edge green stripe on the score cell (the row's first column). No extra column is added; the marker uses the row's existing vertical space via an inset box-shadow so it never shifts layout. Rows also carry `aria-label="Saved event"` for screen readers.
+- **Lineup**: all artists as pills — matched artists highlighted in magenta (sorted first), others in grey. Capped at 6 with "+N" overflow. Matched artist pills link to `/artist/{id}`.
+- **Saved-event indicator**: rows for events the user has saved render with a left-edge magenta stripe on the score cell (the row's first column). No extra column is added; the marker uses the row's existing vertical space via an inset box-shadow so it never shifts layout. Rows also carry `aria-label="Saved event"` for screen readers.
 
 Source links live on the `/event/{id}` detail page, reached via the event title.
 
@@ -122,7 +122,7 @@ Source links live on the `/event/{id}` detail page, reached via the event title.
 
 ### Save
 - A single Save / Saved toggle button sits between the header and the Tickets section.
-- Unsaved state: outlined `☆ Save` button. Saved state: filled green `★ Saved` button.
+- Unsaved state: outlined `☆ Save` button. Saved state: filled magenta `★ Saved` button.
 - Clicking toggles state via htmx (POST to `/event/{id}/save` or `/event/{id}/unsave`); only the button itself swaps — no page reload. The button is disabled mid-request to prevent double-submission.
 - Carries `aria-pressed` + a label that switches between "Save event" and "Saved — click to remove".
 - Saving is strictly private and per-user. Logged-out users never see the button (the page redirects to login). If the session expires mid-session, the route returns `HX-Redirect: /login` so the browser navigates rather than leaving the button in a half-toggled state.
@@ -132,7 +132,7 @@ Source links live on the `/event/{id}` detail page, reached via the event title.
 - Each button shows the price from that source if available
 
 ### Lineup
-- Full lineup as pills — matched artists in green (linked to artist detail), unmatched in grey
+- Full lineup as pills — matched artists in magenta (linked to artist detail), unmatched in grey
 - Sorted: matched artists first, then resolved (have Spotify ID but not in user's library), then unresolved
 - Resolved artists come from the admin "Resolve Lineup Artists" step which searches Spotify for lineup names
 
@@ -149,10 +149,10 @@ Source links live on the `/event/{id}` detail page, reached via the event title.
 
 ### Similar events
 - Table of other events sharing matched artists with this event
-- Columns: Date, Event (linked), Venue, Shared artists (as green pills)
+- Columns: Date, Event (linked), Venue, Shared artists (as magenta pills)
 - Requires 2+ shared artists (or 1 if the event has ≤2 matched artists)
 - Limited to future events, sorted by shared count descending, max 10
-- Rows for events the user has saved render with the same left-edge green stripe as the Events list.
+- Rows for events the user has saved render with the same left-edge magenta stripe as the Events list.
 
 ---
 
@@ -173,9 +173,9 @@ Genre data is per-user — each user has their own genre classifications via `Us
 - **Genre name**: clickable, links to genre detail page
 - **Artists header**: clickable, toggles sort by artist count (descending ▼ → ascending ▲ → default)
 - **Artists column**: count of user's artists with this genre
-- **Category column**: shows classification as a coloured tag (green for high, amber for medium, grey for low/unclassified)
+- **Category column**: shows classification as a coloured tag (magenta for high, coral for medium, grey for low/unclassified)
 - **Rating column**: three small buttons (H, M, L) for classifying genre as High, Medium, or Low
-  - Active classification is highlighted (green for H, amber for M, grey for L)
+  - Active classification is highlighted (magenta for H, coral for M, grey for L)
   - Clicking a button immediately reclassifies the genre for this user only, updates just that row inline (no full page reload), and triggers a rescore of the user's artists
 
 ---

@@ -63,7 +63,7 @@
 
 {# Mobile: date picker dropdown (hidden until tapped) #}
 <div id="date-picker-dropdown" class="mobile-only date-picker-hidden">
-    <div style="background:#111;border:1px solid #333;border-radius:6px;padding:12px;margin-bottom:12px;">
+    <div style="background:#120e17;border:1px solid #372b42;border-radius:6px;padding:12px;margin-bottom:12px;">
         <div style="display:flex;gap:8px;margin-bottom:8px;">
             <input type="date" class="date-sync" data-target="date_from" value="{{ date_from }}" style="flex:1;" title="From date">
             <input type="date" class="date-sync" data-target="date_to" value="{{ date_to }}" style="flex:1;" title="To date">
@@ -176,23 +176,23 @@
     {% if view == 'saved' %}
         {% if saved_total == 0 %}
         <h2>No saved events yet</h2>
-        <p>Open an event and tap the star to save it. <a href="/events?view=mine" style="color:#1db954;">Back to discovery</a>.</p>
+        <p>Open an event and tap the star to save it. <a href="/events?view=mine" style="color:#f064ec;">Back to discovery</a>.</p>
         {% elif saved_upcoming_total == 0 %}
         <h2>All your saved events have passed</h2>
-        <p><a href="/events?view=mine" style="color:#1db954;">Browse upcoming events</a>.</p>
+        <p><a href="/events?view=mine" style="color:#f064ec;">Browse upcoming events</a>.</p>
         {% else %}
         <h2>No saved events match these filters</h2>
-        <p><a href="/events?view=saved" style="color:#1db954;">Clear filters</a>.</p>
+        <p><a href="/events?view=saved" style="color:#f064ec;">Clear filters</a>.</p>
         {% endif %}
     {% elif view == 'mine' and events_filling %}
         <h2>Your events are filling in</h2>
         <p>We're matching your artists to upcoming events now. This takes a few minutes, so check back shortly.</p>
     {% elif view == 'mine' %}
         <h2>No events found</h2>
-        <p>No matched events yet. <a href="/events?city={{ city }}&view=all" style="color:#1db954;">Show all events</a> or <a href="/admin" style="color:#1db954;">fetch new events</a>.</p>
+        <p>No matched events yet. <a href="/events?city={{ city }}&view=all" style="color:#f064ec;">Show all events</a> or <a href="/admin" style="color:#f064ec;">fetch new events</a>.</p>
     {% else %}
         <h2>No events found</h2>
-        <p>No events found. <a href="/admin" style="color:#1db954;">Fetch events</a> from the Admin page.</p>
+        <p>No events found. <a href="/admin" style="color:#f064ec;">Fetch events</a> from the Admin page.</p>
     {% endif %}
 </div>
 {% endif %}
