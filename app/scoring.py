@@ -1,21 +1,6 @@
 from sqlmodel import Session, select
 
-from app.models import (
-    Artist,
-    ArtistGenre,
-    GenreClassification,
-    User,
-    UserArtist,
-    UserGenreClassification,
-)
-
-# Multipliers per category
-CATEGORY_MULTIPLIERS = {
-    "high": 1.0,
-    "medium": 0.5,
-    "low": 0.1,
-    "unclassified": 0.3,
-}
+from app.models import User, UserArtist
 
 # Signal weights exposed for templates and scoring logic
 SIGNAL_WEIGHTS = {
@@ -34,60 +19,10 @@ SIGNAL_WEIGHTS = {
 }
 
 
-def user_has_genres(session: Session, user_id: int) -> bool:
-    """Check if a user has any genre classifications yet."""
-    return session.exec(
-        select(UserGenreClassification.id).where(
-            UserGenreClassification.user_id == user_id
-        ).limit(1)
-    ).first() is not None
-
-
-def get_genre_map(session: Session, user_id: int | None = None) -> dict[str, str]:
-    """Load genre -> category mapping.
-
-    If user_id is provided, reads from UserGenreClassification.
-    Otherwise falls back to global GenreClassification (for migration/seeding).
-    """
-    if user_id is not None:
-        rows = session.exec(
-            select(UserGenreClassification).where(
-                UserGenreClassification.user_id == user_id
-            )
-        ).all()
-        return {r.genre_name: r.category for r in rows}
-
-    classifications = session.exec(
-        select(GenreClassification).where(
-            GenreClassification.profile_name == "dance"
-        )
-    ).all()
-    return {gc.name: gc.category for gc in classifications}
-
-
-def genre_multiplier(genres: list[str], genre_map: dict[str, str]) -> float:
-    if not genres:
-        return 0.3
-
-    # Average the multipliers across all classified genres;
-    # fall back to unclassified (0.3) if nothing has been classified yet.
-    classified = []
-    for genre in genres:
-        category = genre_map.get(genre.lower(), "unclassified")
-        if category == "unclassified":
-            continue
-        classified.append(CATEGORY_MULTIPLIERS[category])
-
-    if not classified:
-        return 0.3
-
-    return sum(classified) / len(classified)
-
-
-def score_breakdown(source_signals: dict, genres: list[str], genre_map: dict[str, str]) -> dict:
+def score_breakdown(source_signals: dict) -> dict:
     """Build a breakdown of score components for display.
 
-    Returns {rows: [{pts, label}], mult: float, score: int}.
+    Returns {rows: [{pts, label}], score: int}.
     """
     w = SIGNAL_WEIGHTS
     rows = []
@@ -126,107 +61,25 @@ def score_breakdown(source_signals: dict, genres: list[str], genre_map: dict[str
         if pts:
             rows.append({"pts": pts, "label": "top artist"})
 
-    signal_total = sum(r["pts"] for r in rows)
-    mult = round(genre_multiplier(genres, genre_map), 2)
-    score = min(round(mult * signal_total), 100)
+    score = min(round(sum(r["pts"] for r in rows)), 100)
 
-    return {"rows": rows, "mult": mult, "score": score}
+    return {"rows": rows, "score": score}
 
 
-def compute_auto_score(source_signals: dict, genres: list[str], genre_map: dict[str, str]) -> float:
-    bd = score_breakdown(source_signals, genres, genre_map)
-    return min(round(bd["mult"] * sum(r["pts"] for r in bd["rows"]), 1), 100.0)
-
-
-def seed_user_genres(session: Session, user_id: int, profile_name: str = "dance") -> None:
-    """Seed UserGenreClassification for a user's artists from a profile template.
-
-    Only inserts genres the user doesn't have yet. For "none", all new genres
-    are seeded as unclassified.
-    """
-    # Get the user's artist IDs
-    user_artist_ids = session.exec(
-        select(UserArtist.artist_id).where(UserArtist.user_id == user_id)
-    ).all()
-    if not user_artist_ids:
-        return
-
-    # Get all genre names for the user's artists
-    artist_genres = session.exec(
-        select(ArtistGenre.genre_name)
-        .where(ArtistGenre.artist_id.in_(user_artist_ids))
-        .distinct()
-    ).all()
-    if not artist_genres:
-        return
-
-    # Load template for the chosen profile
-    if profile_name == "none":
-        template = {}
-    else:
-        template = {
-            gc.name: gc.category
-            for gc in session.exec(
-                select(GenreClassification).where(
-                    GenreClassification.profile_name == profile_name
-                )
-            ).all()
-        }
-
-    # Only insert genres the user doesn't have yet
-    existing_names = set(
-        session.exec(
-            select(UserGenreClassification.genre_name).where(
-                UserGenreClassification.user_id == user_id
-            )
-        ).all()
-    )
-    for genre_name in artist_genres:
-        if genre_name not in existing_names:
-            category = template.get(genre_name, "unclassified")
-            session.add(
-                UserGenreClassification(
-                    user_id=user_id,
-                    genre_name=genre_name,
-                    category=category,
-                    user_modified=False,
-                )
-            )
-
-    session.commit()
+def compute_auto_score(source_signals: dict) -> float:
+    return min(round(sum(r["pts"] for r in score_breakdown(source_signals)["rows"]), 1), 100.0)
 
 
 def rescore_user_artists(session: Session, user_id: int) -> None:
     """Recompute auto_score for all of a user's artists."""
-    genre_map = get_genre_map(session, user_id)
-
-    user_artists = session.exec(
-        select(UserArtist).where(UserArtist.user_id == user_id)
-    ).all()
-
-    artist_ids = [ua.artist_id for ua in user_artists]
-    if not artist_ids:
-        return
-
-    # Load genres from junction table
-    genre_rows = session.exec(
-        select(ArtistGenre).where(ArtistGenre.artist_id.in_(artist_ids))
-    ).all()
-    genres_by_artist: dict[int, list[str]] = {}
-    for ag in genre_rows:
-        genres_by_artist.setdefault(ag.artist_id, []).append(ag.genre_name)
-
-    for ua in user_artists:
-        ua.auto_score = compute_auto_score(
-            ua.source_signals or {}, genres_by_artist.get(ua.artist_id, []), genre_map
-        )
+    for ua in session.exec(select(UserArtist).where(UserArtist.user_id == user_id)).all():
+        ua.auto_score = compute_auto_score(ua.source_signals or {})
         session.add(ua)
-
     session.commit()
 
 
 def rescore_all_users(session: Session) -> None:
-    """Rescore all users' artists. Used when genre classifications change."""
+    """Rescore all users' artists, e.g. after the scoring formula changes."""
     users = session.exec(select(User)).all()
     for user in users:
         rescore_user_artists(session, user.id)

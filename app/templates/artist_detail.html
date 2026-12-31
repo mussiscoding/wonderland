@@ -9,7 +9,6 @@
         <tr>
             <th>Score</th>
             <th>Artist</th>
-            <th>Genres</th>
             <th>Signals</th>
         </tr>
     </thead>
@@ -27,9 +26,6 @@
                 {% endif %}
             </td>
             <td>{{ artist.name }}</td>
-            <td>
-                {% include "_genre_tags.html" %}
-            </td>
             <td>
                 {% if breakdown %}
                 {% include "_score_breakdown.html" %}

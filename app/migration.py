@@ -11,18 +11,10 @@ from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, SQLModel, select, text
 
 from app.database import engine
-from app.models import User, UserArtist, ArtistGenre, UserGenreClassification  # noqa: F401 - registers models
+from app.models import User, UserArtist  # noqa: F401 - registers models
 import app.models  # noqa: F401
 
 logger = logging.getLogger(__name__)
-
-# Old category names → new category names
-_CATEGORY_REMAP = {
-    "dance": "high",
-    "adjacent": "medium",
-    "other": "low",
-}
-
 
 def run_migration():
     """Detect old schema and migrate if needed."""
@@ -40,21 +32,6 @@ def run_migration():
             logger.info("Detected old single-user schema. Running migration...")
             _migrate_to_multi_user(session)
 
-        # Populate ArtistGenre junction table from Artist.genres JSON
-        _migrate_genres_to_junction_table(session)
-
-        # Add genre_profile column to User if missing
-        _add_genre_profile_column(session)
-
-        # Genre profile templates — must run before _migrate_genre_categories
-        # because the ORM model now includes profile_name column
-        _add_profile_name_to_genre_classification(session)
-        _seed_profile_templates(session)
-
-        # Migrate genre categories and seed per-user genre classifications
-        _migrate_genre_categories(session)
-        _seed_user_genre_classifications(session)
-
         # Multi-city: backfill venue_location and recompute dedupe keys
         _migrate_dedupe_keys_for_city(session)
 
@@ -67,6 +44,9 @@ def run_migration():
 
         # Ensure user-scoped tables cascade on user delete
         _add_user_fk_cascade(session)
+
+        # Genres removed from scoring (docs/plans/2026-12-31-refactor-remove-genres-plan.md)
+        _drop_genres(session)
 
     # Rename old eventbrite venues file
     _rename_eventbrite_venue_file()
@@ -151,103 +131,6 @@ def _migrate_to_multi_user(session: Session):
     except Exception as e:
         logger.error(f"Migration failed: {e}. You may need to delete data/wonderland.db and re-import.")
         raise
-
-
-def _migrate_genres_to_junction_table(session: Session):
-    """Populate ArtistGenre from Artist.genres JSON if the table is empty."""
-    # Skip if already populated
-    existing = session.exec(text("SELECT COUNT(*) FROM artistgenre")).one()
-    if existing[0] > 0:
-        return
-
-    # Check if the old genres column still exists
-    try:
-        session.exec(text("SELECT genres FROM artist LIMIT 1")).all()
-    except Exception:
-        # Column already dropped — nothing to migrate
-        return
-
-    rows = session.exec(text("SELECT id, genres FROM artist WHERE genres IS NOT NULL")).all()
-    if not rows:
-        return
-
-    logger.info("Populating ArtistGenre junction table from Artist.genres JSON...")
-    count = 0
-    for artist_id, genres_raw in rows:
-        genres = json.loads(genres_raw) if isinstance(genres_raw, str) else genres_raw
-        if not genres:
-            continue
-        for genre in genres:
-            genre_lower = genre.lower()
-            session.add(ArtistGenre(artist_id=artist_id, genre_name=genre_lower))
-            count += 1
-
-    session.commit()
-    logger.info(f"  Migrated {count} artist-genre associations")
-
-    # Drop the old column now that data is migrated
-    try:
-        session.exec(text("ALTER TABLE artist DROP COLUMN genres"))
-        session.commit()
-        logger.info("  Dropped Artist.genres column")
-    except Exception:
-        pass
-
-
-def _add_genre_profile_column(session: Session):
-    """Add genre_profile column to User table if it doesn't exist."""
-    try:
-        session.exec(text("SELECT genre_profile FROM user LIMIT 1")).all()
-    except Exception:
-        logger.info("Adding genre_profile column to User table...")
-        session.exec(text("ALTER TABLE user ADD COLUMN genre_profile VARCHAR DEFAULT 'dance'"))
-        session.commit()
-
-
-def _migrate_genre_categories(session: Session):
-    """Remap GenreClassification categories: dance→high, adjacent→medium, other→low."""
-    from app.models import GenreClassification
-
-    # Check if any rows still use old category names
-    old_rows = session.exec(
-        select(GenreClassification).where(
-            GenreClassification.category.in_(["dance", "adjacent", "other"])
-        )
-    ).all()
-    if not old_rows:
-        return
-
-    logger.info(f"Remapping {len(old_rows)} genre classifications to new category names...")
-    for gc in old_rows:
-        gc.category = _CATEGORY_REMAP.get(gc.category, gc.category)
-        session.add(gc)
-    session.commit()
-    logger.info("  Genre category remap complete")
-
-
-def _seed_user_genre_classifications(session: Session):
-    """Seed UserGenreClassification for existing users who don't have any rows yet."""
-    from app.scoring import seed_user_genres
-
-    # Check if table exists and has any rows already
-    try:
-        existing_count = session.exec(
-            text("SELECT COUNT(*) FROM usergenreclassification")
-        ).one()
-        if existing_count[0] > 0:
-            return
-    except Exception:
-        # Table doesn't exist yet — will be created by create_all
-        return
-
-    users = session.exec(select(User)).all()
-    if not users:
-        return
-
-    logger.info(f"Seeding UserGenreClassification for {len(users)} existing users...")
-    for user in users:
-        seed_user_genres(session, user.id)
-    logger.info("  User genre seeding complete")
 
 
 def _migrate_dedupe_keys_for_city(session: Session):
@@ -344,7 +227,6 @@ def _migrate_to_email_auth(session: Session):
     logger.info("Migrating to email-based auth (wipes user data)...")
 
     session.exec(text("DELETE FROM userevent"))
-    session.exec(text("DELETE FROM usergenreclassification"))
     session.exec(text("DELETE FROM userartist"))
     session.exec(text("DROP TABLE IF EXISTS accessrequest"))
     session.exec(text("DROP TABLE user"))
@@ -371,104 +253,31 @@ def _add_user_fk_cascade(session: Session):
 
     logger.info("Rebuilding user-scoped tables with ON DELETE CASCADE...")
     session.exec(text("DROP TABLE IF EXISTS userevent"))
-    session.exec(text("DROP TABLE IF EXISTS usergenreclassification"))
     session.exec(text("DROP TABLE IF EXISTS userartist"))
     session.commit()
     SQLModel.metadata.create_all(engine)
     logger.info("  User-scoped tables recreated with cascade")
 
 
-def _add_profile_name_to_genre_classification(session: Session):
-    """Add profile_name column and rebuild table to change unique constraint."""
-    try:
-        session.exec(text("SELECT profile_name FROM genreclassification LIMIT 1")).all()
-        return  # Already migrated
-    except Exception:
-        pass
+def _drop_genres(session: Session):
+    """Drop the genre tables and User.genre_profile, then rescore everyone on
+    listening signals alone. Detects the old schema via the artistgenre table."""
+    from app.scoring import rescore_all_users
 
-    logger.info("Rebuilding GenreClassification table with profile_name column...")
-
-    # SQLite can't alter unique constraints, so we rebuild the table
-    session.exec(text("""
-        CREATE TABLE genreclassification_new (
-            id INTEGER PRIMARY KEY,
-            profile_name VARCHAR DEFAULT 'dance',
-            name VARCHAR NOT NULL,
-            category VARCHAR DEFAULT 'unclassified',
-            UNIQUE (profile_name, name)
-        )
-    """))
-    session.exec(text("""
-        INSERT INTO genreclassification_new (id, profile_name, name, category)
-        SELECT id, 'dance', name, category FROM genreclassification
-    """))
-    session.exec(text("DROP TABLE genreclassification"))
-    session.exec(text("ALTER TABLE genreclassification_new RENAME TO genreclassification"))
-    session.exec(text("CREATE INDEX ix_genreclassification_profile_name ON genreclassification (profile_name)"))
-    session.exec(text("CREATE INDEX ix_genreclassification_name ON genreclassification (name)"))
-    session.commit()
-    logger.info("  GenreClassification table rebuilt with profile_name")
-
-
-# Seed data for genre profile templates
-_PROFILE_SEEDS = {
-    "jazz": {
-        "high": [
-            "jazz", "bebop", "hard bop", "cool jazz", "soul jazz", "free jazz",
-            "jazz fusion", "smooth jazz", "vocal jazz", "latin jazz", "acid jazz",
-            "jazz funk", "contemporary jazz", "swing", "big band",
-        ],
-        "medium": ["soul", "r&b", "funk", "neo-soul", "blues", "bossa nova", "afrobeat"],
-    },
-    "rock": {
-        "high": [
-            "rock", "classic rock", "alternative rock", "indie rock", "punk rock",
-            "hard rock", "progressive rock", "psychedelic rock", "garage rock",
-            "post-punk", "grunge", "shoegaze", "punk", "new wave",
-        ],
-        "medium": ["metal", "indie", "folk rock", "blues rock", "emo", "post-rock"],
-    },
-    "pop": {
-        "high": [
-            "pop", "indie pop", "synth-pop", "electropop", "art pop", "dream pop",
-            "k-pop", "dance pop", "teen pop", "chamber pop", "baroque pop",
-        ],
-        "medium": ["r&b", "singer-songwriter", "folk pop", "new wave", "synthwave"],
-    },
-    "country": {
-        "high": [
-            "country", "country rock", "outlaw country", "alt-country", "bluegrass",
-            "country pop", "americana", "country blues", "honky tonk", "country folk",
-        ],
-        "medium": ["folk", "singer-songwriter", "southern rock", "roots rock"],
-    },
-}
-
-
-VALID_PROFILES = ("dance", *_PROFILE_SEEDS.keys(), "none")
-
-
-def _seed_profile_templates(session: Session):
-    """Seed GenreClassification rows for non-dance profiles."""
-    from app.models import GenreClassification
-
-    # Check if non-dance profiles have already been seeded
-    existing = session.exec(
-        select(GenreClassification.id).where(GenreClassification.profile_name == "jazz").limit(1)
+    exists = session.exec(
+        text("SELECT 1 FROM sqlite_master WHERE type='table' AND name='artistgenre'")
     ).first()
-    if existing:
+    if not exists:
         return
 
-    logger.info("Seeding genre profile templates...")
-    count = 0
-    for profile_name, categories in _PROFILE_SEEDS.items():
-        for category, genres in categories.items():
-            for genre_name in genres:
-                session.add(GenreClassification(
-                    profile_name=profile_name,
-                    name=genre_name,
-                    category=category,
-                ))
-                count += 1
+    logger.info("Removing genres: dropping genre tables and rescoring...")
+    for table in ("usergenreclassification", "genreclassification", "artistgenre"):
+        session.exec(text(f"DROP TABLE IF EXISTS {table}"))
+    try:
+        session.exec(text("ALTER TABLE user DROP COLUMN genre_profile"))
+    except OperationalError:
+        pass
     session.commit()
-    logger.info(f"  Seeded {count} genre classifications across {len(_PROFILE_SEEDS)} profiles")
+
+    rescore_all_users(session)
+    logger.info("  Genres removed")

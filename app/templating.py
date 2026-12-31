@@ -40,10 +40,7 @@ def _done_message(p: dict, kind: str) -> str:
             f"— you match {p.get('matched_events', 0)} upcoming events"
         )
     if kind == "matching":
-        return (
-            f"You match {p.get('matched_events', 0)} upcoming events. We're still "
-            "looking up genres, so rankings will improve over the next hour or so"
-        )
+        return f"You match {p.get('matched_events', 0)} upcoming events"
     return (
         f"Events fetch complete — {p.get('new_events', 0)} new, "
         f"{p.get('updated_events', 0)} updated, {p.get('unchanged_events', 0)} unchanged"

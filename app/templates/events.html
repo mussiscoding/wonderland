@@ -158,13 +158,13 @@
                 {% endfor %}
                 {% for artist_name in ns.sorted[:6] %}
                 {% if artist_name | lower in matched_names %}
-                <a href="/artist/{{ matched_artist_ids[artist_name | lower] }}" style="text-decoration:none;"><span class="genre-tag high">{{ artist_name }}</span></a>
+                <a href="/artist/{{ matched_artist_ids[artist_name | lower] }}" style="text-decoration:none;"><span class="artist-chip matched">{{ artist_name }}</span></a>
                 {% else %}
-                <span class="genre-tag">{{ artist_name }}</span>
+                <span class="artist-chip">{{ artist_name }}</span>
                 {% endif %}
                 {% endfor %}
                 {% if ns.sorted | length > 6 %}
-                <span class="genre-tag" style="opacity:0.5;">+{{ ns.sorted | length - 6 }}</span>
+                <span class="artist-chip" style="opacity:0.5;">+{{ ns.sorted | length - 6 }}</span>
                 {% endif %}
             </td>
         </tr>

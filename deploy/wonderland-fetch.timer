@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily event scraper + genre backfill for wonderland
+Description=Daily event scraper + matching for wonderland
 
 [Timer]
 OnCalendar=*-*-* 06:00:00 Europe/London

@@ -6,13 +6,10 @@
 Spotify OAuth Login
        |
        v
-Import Artists ──> Artist + ArtistGenre + UserArtist tables
+Import Artists ──> Artist + UserArtist tables
        |
        v
-Choose Genre Profile ──> UserGenreClassification (seeded from template)
-       |
-       v
-Score Artists ──> UserArtist.auto_score (signals * genre multiplier)
+Score Artists ──> UserArtist.auto_score (listening signals)
        |
        v
 Fetch Events ──> Event + EventSource tables (from 5 scrapers)
@@ -39,9 +36,8 @@ Display ──> /events page sorted by relevance to user
 - Runs in a background daemon thread (see `routes/artists.py`)
 - Collects signals: followed artists, saved tracks, playlist appearances, top artists, recent plays
 - Each signal contributes points to `UserArtist.source_signals` dict
-- Also fetches genres per artist into `ArtistGenre` junction table
 - Progress tracked via in-memory dict, polled by HTMX every 1s
-- Last.fm backfill available for artists missing Spotify genre data
+- After an import, events are re-matched straight away if the fetch lock is free (shared with the nightly run)
 
 ### Scoring (`scoring.py`)
 
@@ -57,25 +53,9 @@ Display ──> /events page sorted by relevance to user
 | Top artist (medium) | 10 | |
 | Top artist (long) | 5 | |
 
-**Genre multiplier** — applied to signal total:
-| Category | Multiplier |
-|----------|-----------|
-| high | 1.0 |
-| medium | 0.5 |
-| low | 0.1 |
-| unclassified | 0.3 |
+Final score = `min(signal_score, 100)`. There are no genre multipliers: genres were removed in Dec 2026 (see `docs/decisions.md`).
 
-Final score = `min(genre_multiplier * signal_score, 100)`
-
-`effective_score` = `manual_score` if set, otherwise `auto_score`. Excluded artists get 0.
-
-### Genre System
-
-Two-tier classification:
-1. **GenreClassification** — global templates (dance, jazz, rock, pop, country profiles). Admin-editable. Rows keyed by `(profile_name, genre_name)`.
-2. **UserGenreClassification** — per-user copy. Seeded from a template on first import, then user can customise. Keyed by `(user_id, genre_name)`.
-
-Users choose a genre profile during onboarding (`/choose-profile`). "none" seeds everything as unclassified.
+`effective_score` = `manual_score` if set, otherwise `auto_score`. Excluded artists keep their score but are skipped when scoring events and hidden from the artists list by default.
 
 ### Event Fetching (`events.py`)
 - Orchestrated by `fetch_all_events(city)` — calls each scraper, deduplicates, stores
@@ -94,16 +74,12 @@ Users choose a genre profile during onboarding (`/choose-profile`). "none" seeds
 - Each migration function is idempotent — checks if migration is needed before running
 - Pattern: try to SELECT the old/new column → if it exists/doesn't, migrate
 - SQLite constraint changes use table rebuild pattern (can't ALTER constraints in SQLite)
-- Also seeds genre profile templates (jazz, rock, pop, country) if not present
 
 ## Database Schema (key tables)
 
 - **User** — spotify_id, display_name, encrypted_token_info
-- **Artist** — spotify_id, name (genres moved to ArtistGenre junction)
-- **ArtistGenre** — artist_id, genre_name (many-to-many)
+- **Artist** — spotify_id, name
 - **UserArtist** — user_id, artist_id, auto_score, manual_score, excluded, source_signals (JSON)
-- **GenreClassification** — profile_name, name, category (global templates)
-- **UserGenreClassification** — user_id, genre_name, category, user_modified
 - **Event** — title, venue_name, venue_location, date, dedupe_key
 - **EventSource** — event_id, source, url, price, raw_title
 - **Match** — event_id, artist_id, confidence, matched_name

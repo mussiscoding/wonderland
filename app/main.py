@@ -15,7 +15,7 @@ logging.basicConfig(level=logging.INFO)
 from app.database import engine, init_db
 from app.migration import run_migration
 from app.models import User
-from app.routes import admin, auth, artists, events, genres, notifications
+from app.routes import admin, auth, artists, events, notifications
 
 
 @asynccontextmanager
@@ -82,7 +82,6 @@ app.include_router(admin.router)
 app.include_router(auth.router)
 app.include_router(artists.router)
 app.include_router(events.router)
-app.include_router(genres.router)
 app.include_router(notifications.router)
 
 

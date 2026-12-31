@@ -72,7 +72,7 @@
     <thead>
         <tr>
             <th class="check-col"><input type="checkbox" id="bulk-all" aria-label="Select all" onchange="selectAllBulk(this.checked)"></th>
-            <th style="white-space:nowrap;">
+            <th style="white-space:nowrap;width:1%;padding-right:24px;">
                 <a href="/artists?q={{ q }}&sort={% if sort == 'score' %}score_asc{% else %}score{% endif %}{{ keep }}" class="sortable">
                     Score{% if sort == 'score' %} ▼{% elif sort == 'score_asc' %} ▲{% endif %}
                 </a>
@@ -82,17 +82,16 @@
                     Artist{% if sort == 'name' %} ▲{% elif sort == 'name_desc' %} ▼{% endif %}
                 </a>
             </th>
-            <th>Genres</th>
         </tr>
     </thead>
     <tbody>
         {% set divider_shown = [false] %}
         {% for artist in artists %}
 
-        {# Show divider between "likely relevant" and "probably not" at score 30 #}
+        {# Divider at score 30 between artists you listen to a lot and the rest #}
         {% if sort == "score" and not divider_shown[0] and artist.effective_score < 30 %}
         <tr class="divider">
-            <td colspan="4">below this line: probably not going to dance to these</td>
+            <td colspan="3">lighter listening below this line</td>
         </tr>
         {% set _ = divider_shown.__setitem__(0, true) %}
         {% endif %}
@@ -120,10 +119,6 @@
                 {% endif %}
             </td>
             <td><a href="/artist/{{ artist.id }}">{{ artist.name }}</a></td>
-            <td>
-                {% set artist_genres = artist.genres %}
-                {% include "_genre_tags.html" %}
-            </td>
         </tr>
         {% endfor %}
     </tbody>

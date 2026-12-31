@@ -11,12 +11,10 @@ from sqlmodel import Session, select
 from app.auth import get_current_user, get_spotify_client
 from app.database import get_session, engine
 from app.matching import match_progress, run_matching
-from app.models import Artist, ArtistGenre, Event, EventSource, Match, UserArtist, UserEvent
+from app.models import Artist, Event, EventSource, Match, UserArtist, UserEvent
 from app.routes.events import count_user_matched_events
-from app.scoring import get_genre_map, rescore_user_artists, score_breakdown
-from app.spotify import (
-    import_all_artists, import_progress, _get_progress, backfill_lastfm, backfill_missing_genres,
-)
+from app.scoring import score_breakdown
+from app.spotify import import_all_artists, import_progress, _get_progress
 from app.templating import templates
 
 logger = logging.getLogger(__name__)
@@ -47,16 +45,13 @@ def _try_fetch_lock():
     return f
 
 
-def _match_and_backfill(session: Session, user_id: int):
-    """Match the new library to events now, then fill in its genres, rather than
-    leaving both to the nightly run."""
+def _match_now(session: Session, user_id: int):
+    """Match the new library to events now rather than leaving it to the nightly run."""
     progress = match_progress[user_id] = {"running": True, "done": False, "acknowledged": False}
     try:
         run_matching(session)
         progress.update(running=False, done=True,
                         matched_events=count_user_matched_events(session, user_id))
-        backfill_missing_genres(session, user_id)
-        rescore_user_artists(session, user_id)
     except Exception as e:
         logger.error(f"Post-import matching failed: {e}")
         if progress["running"]:
@@ -88,7 +83,7 @@ def _run_import_background(sp, user_id: int):
         # The matching notice takes over from the sync one
         progress.update(total_artists=summary["total_artists"], acknowledged=True, error=None)
         try:
-            _match_and_backfill(session, user_id)
+            _match_now(session, user_id)
         finally:
             lock.close()
 
@@ -156,38 +151,6 @@ def progress_inline(request: Request, session: Session = Depends(get_session)):
     )
 
 
-@router.post("/backfill-lastfm")
-def run_lastfm_backfill(request: Request, session: Session = Depends(get_session)):
-    user = get_current_user(request, session)
-    if not user:
-        return RedirectResponse("/login", status_code=303)
-
-    progress = _get_progress(user.id)
-    if not progress["running"]:
-        progress.update(running=True, step="Starting Last.fm backfill...", current=0, total=0, done=False, error=None)
-
-        uid = user.id
-        def _run():
-            with Session(engine) as bg_session:
-                try:
-                    backfill_lastfm(bg_session, uid)
-                except Exception as e:
-                    logger.error(f"Last.fm backfill failed: {e}")
-                    _get_progress(uid).update(running=False, step=f"Error: {e}", done=False,
-                                              error=str(e), acknowledged=False)
-
-        threading.Thread(target=_run, daemon=True).start()
-
-    if request.headers.get("HX-Request"):
-        return templates.TemplateResponse(
-            request,
-            "import_progress_inline.html",
-            {"progress": progress},
-        )
-
-    return RedirectResponse("/import/progress", status_code=303)
-
-
 @router.get("/artist/{artist_id}", response_class=HTMLResponse)
 def show_artist(
     request: Request,
@@ -201,11 +164,6 @@ def show_artist(
     artist = session.get(Artist, artist_id)
     if not artist:
         return RedirectResponse("/artists", status_code=303)
-
-    # Load genres from junction table
-    artist_genres = session.exec(
-        select(ArtistGenre.genre_name).where(ArtistGenre.artist_id == artist_id)
-    ).all()
 
     # Load user-specific scoring data
     user_artist = session.exec(
@@ -246,20 +204,15 @@ def show_artist(
             )
         ).all())
 
-    genre_map = get_genre_map(session, user.id)
-    breakdown = score_breakdown(
-        user_artist.source_signals or {}, artist_genres, genre_map
-    ) if user_artist else None
+    breakdown = score_breakdown(user_artist.source_signals or {}) if user_artist else None
 
     return templates.TemplateResponse(
         request,
         "artist_detail.html",
         {
             "artist": artist,
-            "artist_genres": artist_genres,
             "user_artist": user_artist,
             "breakdown": breakdown,
-            "genre_map": genre_map,
             "current_user": user,
             "events": events,
             "match_by_event": match_by_event,
@@ -273,7 +226,6 @@ def show_artist(
 def list_artists(
     request: Request,
     q: str = "",
-    genre: str = "",
     sort: str = "score",
     show_excluded: str = "",
     session: Session = Depends(get_session),
@@ -288,10 +240,8 @@ def list_artists(
             {
                 "artists": [],
                 "q": q,
-                "genre": genre,
                 "sort": sort,
                 "current_user": None,
-                "genre_map": {},
                 "total_count": 0,
                 "library_count": 0,
                 "import_progress": _EMPTY_PROGRESS,
@@ -312,46 +262,20 @@ def list_artists(
             ).all()
         }
 
-    # If filtering by genre, get the set of matching artist IDs from junction table
-    genre_filter_ids = None
-    if genre:
-        genre_lower = genre.lower()
-        genre_filter_ids = set(
-            row for row in session.exec(
-                select(ArtistGenre.artist_id).where(
-                    ArtistGenre.genre_name.contains(genre_lower)
-                )
-            ).all()
-        )
-
-    # Load genres for all user's artists from junction table
-    genres_by_artist: dict[int, list[str]] = {}
-    if artist_ids:
-        genre_rows = session.exec(
-            select(ArtistGenre).where(ArtistGenre.artist_id.in_(artist_ids))
-        ).all()
-        for ag in genre_rows:
-            genres_by_artist.setdefault(ag.artist_id, []).append(ag.genre_name)
-
     # Build merged artist+score objects for the template
-    genre_map = get_genre_map(session, user.id)
     merged = []
     for ua in user_artists:
         artist = artists_by_id.get(ua.artist_id)
         if not artist:
             continue
-        if genre_filter_ids is not None and ua.artist_id not in genre_filter_ids:
-            continue
-        artist_genres = genres_by_artist.get(artist.id, [])
         merged.append({
             "id": artist.id,
             "name": artist.name,
-            "genres": artist_genres,
             "effective_score": ua.effective_score,
             "auto_score": ua.auto_score,
             "manual_score": ua.manual_score,
             "excluded": ua.excluded,
-            "breakdown": score_breakdown(ua.source_signals or {}, artist_genres, genre_map),
+            "breakdown": score_breakdown(ua.source_signals or {}),
             "spotify_id": artist.spotify_id,
         })
 
@@ -380,10 +304,8 @@ def list_artists(
         {
             "artists": merged,
             "q": q,
-            "genre": genre,
             "sort": sort,
             "current_user": user,
-            "genre_map": genre_map,
             "total_count": len(merged),
             "library_count": len(user_artists),
             "excluded_count": excluded_count,

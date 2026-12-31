@@ -165,22 +165,15 @@
         .btn-saved { background: #f064ec; color: #000; border-color: #f064ec; }
         .btn-saved:hover { background: #f492f2; border-color: #f492f2; color: #000; }
 
-        .genre-tags-wrap {
-            display: flex; flex-wrap: wrap; overflow: hidden;
-        }
-        .genre-tag {
+        .artist-chip {
             display: inline-block; background: #1a1420; border: 1px solid #372b42;
             padding: 2px 8px; border-radius: 12px; font-size: 11px; margin: 2px 2px;
             color: #aaa;
         }
-        a.genre-tag { text-decoration: none; }
-        .genre-tag.high { border-color: #f064ec; color: #f064ec; }
-        .genre-tag.medium { border-color: #ff9e8a; color: #ff9e8a; }
-        .genre-tag.low { color: #666; border-color: #271f2f; }
+        .artist-chip.matched { border-color: #f064ec; color: #f064ec; }
 
         .signals { font-size: 12px; color: #666; }
         .signals span { margin-right: 8px; }
-        .signals .genre-mult { color: #999; font-style: italic; }
 
         /* Score breakdown tooltip */
         .score-tip { position: relative; }
@@ -312,8 +305,6 @@
 
             .score { font-size: 14px; min-width: 30px; }
 
-            .genres-table { table-layout: fixed; }
-            .genres-table td:first-child, .genres-table th:first-child { word-break: break-word; }
             .hide-mobile { display: none !important; }
             .desktop-only { display: none !important; }
             .mobile-only { display: block !important; }
@@ -356,7 +347,6 @@
         <div class="nav-panel">
             <a href="/events" onclick="document.getElementById('nav-overlay').classList.remove('open')">Events</a>
             <a href="/artists" onclick="document.getElementById('nav-overlay').classList.remove('open')">Artists</a>
-            <a href="/genres" onclick="document.getElementById('nav-overlay').classList.remove('open')">Genres</a>
             {% if current_user is defined and current_user and is_admin_user(current_user) %}
             <a href="/admin" onclick="document.getElementById('nav-overlay').classList.remove('open')">Admin</a>
             {% endif %}
@@ -378,7 +368,6 @@
         <nav class="desktop-nav">
             <a href="/events">Events</a>
             <a href="/artists">Artists</a>
-            <a href="/genres">Genres</a>
             {% if current_user is defined and current_user and is_admin_user(current_user) %}
             <a href="/admin">Admin</a>
             {% endif %}
@@ -396,19 +385,5 @@
         {% block content %}{% endblock %}
     </div>
 {% block scripts %}{% endblock %}
-<script>
-function clampGenreTags() {
-    document.querySelectorAll('.genre-tags-wrap').forEach(wrap => {
-        wrap.style.maxHeight = '';
-        const first = wrap.querySelector('.genre-tag');
-        if (first) {
-            const rowH = first.offsetHeight + 4; // 4px = vertical margins
-            wrap.style.maxHeight = (rowH * 2) + 'px';
-        }
-    });
-}
-clampGenreTags();
-document.body.addEventListener('htmx:afterSwap', clampGenreTags);
-</script>
 </body>
 </html>

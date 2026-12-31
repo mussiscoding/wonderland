@@ -38,9 +38,9 @@
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px;">
             {% for item in lineup %}
             {% if item.is_matched %}
-            <a href="/artist/{{ item.artist.id }}" style="text-decoration:none;"><span class="genre-tag high">{{ item.name }}</span></a>
+            <a href="/artist/{{ item.artist.id }}" style="text-decoration:none;"><span class="artist-chip matched">{{ item.name }}</span></a>
             {% else %}
-            <span class="genre-tag">{{ item.name }}</span>
+            <span class="artist-chip">{{ item.name }}</span>
             {% endif %}
             {% endfor %}
         </div>
@@ -96,7 +96,7 @@
             <td>{{ sim.event.venue_name }}</td>
             <td>
                 {% for name in sim.shared_names %}
-                <span class="genre-tag high">{{ name }}</span>
+                <span class="artist-chip matched">{{ name }}</span>
                 {% endfor %}
             </td>
         </tr>

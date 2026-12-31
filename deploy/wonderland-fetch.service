@@ -1,5 +1,5 @@
 [Unit]
-Description=Wonderland daily event scraper + genre backfill
+Description=Wonderland daily event scraper + matching
 
 [Service]
 Type=oneshot
