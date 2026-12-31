@@ -3,7 +3,7 @@ date: 2026-03-30
 idea: Stop re-fetching genres for artists that have no data in source APIs
 type: extension
 extends: artist genre enrichment
-status: idea
+status: dropped (genres removed, Dec 2026)
 ---
 
 # Genre Lookup Caching

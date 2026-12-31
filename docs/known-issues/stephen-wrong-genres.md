@@ -1,7 +1,7 @@
 ---
 date: 2026-03-28
 issue: MusicBrainz genre backfill matches "Stephen" to Stephen King instead of the electronic artist
-status: open
+status: resolved (genres removed, Dec 2026)
 affects: musicbrainz genre backfill
 ---
 

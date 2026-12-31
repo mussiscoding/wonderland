@@ -3,7 +3,7 @@ date: 2026-04-01
 idea: Multiple genre profile templates with admin UI for base classifications
 type: extension
 extends: user-level genre ranking
-status: idea
+status: dropped (genres removed, Dec 2026)
 ---
 
 # Genre Profile Templates + Admin Classification UI

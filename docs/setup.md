@@ -16,7 +16,6 @@ See `.env.example`. Key ones:
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` — shared app used only for server-side lineup resolution via Client Credentials (not per-user OAuth; users bring their own credentials)
 - `SPOTIFY_REDIRECT_URI` — the URL friends paste into their own dev app's Redirect URIs
 - `SKIDDLE_API_KEY`, `DICE_API_KEY` — Event scraper API keys
-- `LAST_FM_API_KEY` — Last.fm genre backfill
 - `SESSION_SECRET`, `FERNET_KEY` — Session signing and token encryption
 - `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` — Gmail SMTP for magic-link sends (2FA + app password required)
 - `ADMIN_EMAILS` — Comma-separated admin emails

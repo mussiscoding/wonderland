@@ -7,13 +7,13 @@ Describes the desired user interactions and page responses across all pages. Imp
 ## Global
 
 ### Layout
-- **Desktop**: horizontal nav bar with **Artists**, **Events**, **Genres**, **Admin** links. User area right-aligned: display name + "Switch" + "Log out" when logged in, or "Sign in" link when not (suppressed on `/login` itself)
+- **Desktop**: horizontal nav bar with **Artists**, **Events**, **Admin** links. User area right-aligned: display name + "Switch" + "Log out" when logged in, or "Sign in" link when not (suppressed on `/login` itself)
 - **Mobile** (<=600px): hamburger button (top-left, fixed). Opens a left-side overlay panel (~70% width) with nav links and user area at the bottom. Tapping outside closes it.
 - Favicon: disco ball emoji (🪩)
 - Dark theme throughout
 
 ### Auth states
-- **Not logged in**: every gated page (`/artists`, `/events`, `/genres`, `/admin*`, `/notifications`, import + progress endpoints) redirects to `/login`. HTMX requests receive an `HX-Redirect` header + 204 instead of a redirect body.
+- **Not logged in**: every gated page (`/artists`, `/events`, `/admin*`, `/notifications`, import + progress endpoints) redirects to `/login`. HTMX requests receive an `HX-Redirect` header + 204 instead of a redirect body.
 - **Logged in, no Spotify linked**: every gated page redirects to `/setup/spotify` until the user pastes valid credentials and completes OAuth.
 - **Fully logged in**: all pages show data scoped to the user's account.
 
@@ -28,12 +28,8 @@ Describes the desired user interactions and page responses across all pages. Imp
 - Also acts as the settings page: if the user is already linked, it shows their current display name and lets them re-enter credentials to switch or rotate.
 - Errors from Spotify (invalid credentials, wrong redirect URI, state mismatch) surface at the top of the page verbatim.
 
-### Genre tags (shared component)
-- Appear on Artists, Artist Detail, Genre Detail, and Events pages
-- Pill-shaped tags showing genre name, colour-coded by user's classification: magenta (high), coral (medium), grey (low/unclassified)
-- Clickable — link to `/genre/{name}` detail page
-- Visually identical whether clickable or not (no underline, no link colour)
-- When many genres: show all that fit in 2 rows, overflow hidden (height computed dynamically from actual tag size)
+### Artist chips (shared component)
+- Pill-shaped artist names in event lineups (Events list, Event Detail). Matched artists are magenta and link to `/artist/{id}`; others are grey.
 
 ### Score display (shared component)
 - Bold number, colour-coded: magenta (50+), coral (30-49), grey (<30)
@@ -52,13 +48,12 @@ Describes the desired user interactions and page responses across all pages. Imp
 - **Re-import button**: triggers background Spotify re-import. Shows inline progress indicator that polls every 1s until complete.
 
 ### Table
-- Columns: select checkbox, Score, Artist, Genres
+- Columns: select checkbox, Score, Artist
 - **Score**: clickable — opens a modal to set a manual score (0–100). Shows "manual" label when overridden, "excluded" when excluded.
 - **Score header**: clickable, toggles between descending (default, ▼) and ascending (▲)
 - **Artist header**: clickable, toggles between A-Z (▲) and Z-A (▼)
-- **Score divider**: when sorted by score descending, a dashed line appears between score 30 and below with text "below this line: probably not going to dance to these"
+- **Score divider**: when sorted by score descending, a dashed line appears between score 30 and below with text "lighter listening below this line"
 - **Artist name**: clickable, links to artist detail page
-- **Genre tags**: shared component (see above)
 - **Excluded artists**: hidden by default. The count line reads "N artists · M excluded (show)"; "show" adds `?show_excluded=1` (kept across sort links and search), where excluded rows are dimmed and the line offers "hide excluded".
 - **Bulk exclude**: ticking row checkboxes (or the header checkbox for every visible row) shows a sticky bar at the bottom: "N selected · Exclude · Clear", plus "Include" when showing excluded. Actions post to `/artists/exclude` and re-render the list in place via htmx. Excluding only sets the flag: manual scores are untouched, and including again restores the artist as it was.
 
@@ -75,7 +70,7 @@ Describes the desired user interactions and page responses across all pages. Imp
 - "← Back to artists" link at top
 
 ### Content (top to bottom)
-1. Single-row table with: Score, Artist name, Genre tags, Signals (same format as artist list). Score shows "manual"/"excluded" labels when applicable.
+1. Single-row table with: Score, Artist name, Signals (same format as artist list). Score shows "manual"/"excluded" labels when applicable.
 2. **Manual score controls**: "Score manually" button (opens modal) + "Exclude artist" checkbox (auto-submits to `/artist/{id}/exclude`; setting a score and excluding are independent). "Clear manual score" available in modal when a manual score is set.
 3. **Upcoming events section**: table of future events where this artist has a match (past events are hidden). Columns: Date, Event, Venue, City, Price, Links. Sorted by date ascending. Shows "No upcoming events found for this artist." if none. Rows for events the user has saved render with a left-edge magenta stripe on the date cell (see Events page for details).
 4. Embedded Spotify artist player widget (iframe) + link to open in Spotify
@@ -156,49 +151,6 @@ Source links live on the `/event/{id}` detail page, reached via the event title.
 
 ---
 
-## Genres (`/genres`)
-
-Genre data is per-user — each user has their own genre classifications via `UserGenreClassification`. Artist counts are scoped to the user's library.
-
-### Empty state
-- No genres yet (user hasn't imported): "No genres yet" message with link to Artists page to import
-
-### Controls
-- **Search box**: filters genres by name. Results update live after 300ms pause in typing. URL updates.
-- **Category dropdown**: filters by classification (All, Unclassified, High, Medium, Low). Triggers filter on change.
-- **Clear all classifications button**: sets all genre classifications to unclassified. Requires confirmation dialog. Positioned right-aligned in controls bar.
-
-### Table
-- Columns: Genre, Artists, Category, Rating
-- **Genre name**: clickable, links to genre detail page
-- **Artists header**: clickable, toggles sort by artist count (descending ▼ → ascending ▲ → default)
-- **Artists column**: count of user's artists with this genre
-- **Category column**: shows classification as a coloured tag (magenta for high, coral for medium, grey for low/unclassified)
-- **Rating column**: three small buttons (H, M, L) for classifying genre as High, Medium, or Low
-  - Active classification is highlighted (magenta for H, coral for M, grey for L)
-  - Clicking a button immediately reclassifies the genre for this user only, updates just that row inline (no full page reload), and triggers a rescore of the user's artists
-
----
-
-## Genre Detail (`/genre/{name}`)
-
-### Navigation
-- "← Back to genres" link at top
-
-### Header
-- Genre name with classification badge (coloured tag showing user's classification: high/medium/low/unclassified)
-- **Classification badge is clickable** — shows an H/M/L popup to reclassify the genre inline. Triggers rescore and page reload on selection.
-- Artist count (scoped to user's library)
-
-### Table
-- Columns: Score, Artist, Genres
-- Sorted by score descending
-- Only shows artists in the user's library
-- **Artist name**: clickable, links to artist detail page
-- **Genre tags**: shared component
-
----
-
 ## Admin (`/admin`)
 
 ### Content
@@ -217,25 +169,12 @@ Genre data is per-user — each user has their own genre classifications via `Us
 ### Sync notification toasts
 - A unified bottom-right toast stack surfaces background sync state, driven by server-side per-user progress (not the browser).
 - **Artists (all logged-in users)** — Spotify library sync: shows "Syncing your Spotify…" while running, then "Synced N artists — you match M upcoming events" on completion (M = upcoming matched-events count for that user). If the post-import matching run starts, this toast is skipped in favour of the matching one.
-- **Matching (all logged-in users)** — after an import, if no other matching/nightly run holds the fetch lock, events are re-matched straight away: "Finding events for your artists…" while running, then "You match N upcoming events. We're still looking up genres…". Genre lookup for that user's artists carries on silently afterwards, then their artists are rescored. If the lock is held, nothing extra runs and the library is picked up by the nightly run.
+- **Matching (all logged-in users)** — after an import, if no other matching/nightly run holds the fetch lock, events are re-matched straight away: "Finding events for your artists…" while running, then "You match N upcoming events". If the lock is held, nothing extra runs and the library is picked up by the nightly run.
 - **Events (admin only)** — event fetch: shows "Fetching events…" while running, then "Events fetch complete — X new, Y updated, Z unchanged" (new = first-seen, updated = existing events whose lineup gained artists, unchanged = re-seen with no change).
 - **Failures** show a dismissible error toast ("Library sync failed…" / "Event fetch failed…" / "Couldn't match your events yet…") rather than the running toast silently vanishing.
 - Running toasts have no close button (auto-replaced on completion); completion and error toasts persist until manually dismissed via × and never auto-dismiss.
 - Toasts appear on whatever page the user is on when a sync finishes, and re-appear on navigation until dismissed. If both an artists sync and an events fetch are active, both stack.
 - One poller serves the stack: it polls (every 2s) only while something is running and stops the moment everything is terminal — idle pages make zero requests. Non-admins never receive the events toast; logged-out users get nothing.
-
----
-
-## Choose Profile (`/choose-profile`)
-
-- Shown once after a new user's first import completes (before they have any `UserGenreClassification` rows)
-- Nav bar is hidden during onboarding
-- Heading: "What music are you into?"
-- Subtitle explains this is just a starting point and genres can be changed later
-- Radio list: Dance & Electronic (default), Jazz, Rock, Pop, Country, "No preference — I'll classify genres myself"
-- Single "Continue" button submits the form
-- POST seeds `UserGenreClassification` from the chosen template, rescores artists, then redirects to `/artists`
-- Returning users (who already have genre classifications) are redirected straight to `/artists` if they visit this page
 
 ---
 
@@ -245,5 +184,4 @@ Genre data is per-user — each user has their own genre classifications via `Us
 - Shows current step (which data source is being pulled)
 - Progress bar with count
 - Auto-polls every 1 second for updates
-- New users (no genre classifications): auto-redirects to `/choose-profile` when complete
-- Returning users: auto-redirects to `/artists` when complete
+- Auto-redirects to `/artists` when complete

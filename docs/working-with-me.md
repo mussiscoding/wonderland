@@ -22,7 +22,6 @@ The following docs are maintained as we work, not as an afterthought. Update the
 - Always activate `.venv` before running any Python commands.
 - Migrations run on startup in `migration.py` — detect old schema, fix in-place. No migration framework.
 - SQLite table rebuild pattern for altering constraints (CREATE new -> INSERT SELECT -> DROP old -> RENAME).
-- Multi-user: artist scores are per-user via `UserArtist`. Genre classifications are per-user via `UserGenreClassification`.
-- Genre profiles (dance, jazz, rock, pop, country) are seeded into `GenreClassification`. Users get a copy in `UserGenreClassification` on first import.
+- Multi-user: artist scores are per-user via `UserArtist`.
 - Background threads: Spotify import and event fetch run in daemon threads with polling progress bars (HTMX 1s poll).
 - Admin routes check `ADMIN_SPOTIFY_IDS` env var.
