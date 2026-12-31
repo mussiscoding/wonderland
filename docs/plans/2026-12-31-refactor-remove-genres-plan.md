@@ -1,7 +1,7 @@
 ---
 title: Remove genres; rank on listening plus manual control
 type: refactor
-status: proposed
+status: confirmed
 date: 2026-12-31
 ---
 
@@ -9,9 +9,9 @@ date: 2026-12-31
 
 ## Summary
 
-Genres were the second half of the artist score (`signal points × genre multiplier`). Every source of genre data has now broken. The plan is to drop genres entirely and rank artists on listening signals alone. Users get faster ways to say "not this artist", and John's current genre tuning is baked in so his rankings don't suddenly fill with Toto and Fall Out Boy.
+Genres were the second half of the artist score (`signal points × genre multiplier`). Every source of genre data has now broken. The plan is to drop genres entirely and rank artists on listening signals alone. Users get a faster way to say "not these artists" (bulk exclude on the artists page). John's genre tuning is *not* carried over: he's happy for more of his library to score highly and will exclude by hand as needed.
 
-Size: medium. Mostly deletion (~1,100 lines of Python, ~250 of templates), plus two small new controls and one migration.
+Size: medium. Mostly deletion (~1,100 lines of Python, ~250 of templates), plus one small new control and one migration.
 
 ## Why
 
@@ -33,25 +33,22 @@ Size: medium. Mostly deletion (~1,100 lines of Python, ~250 of templates), plus 
 | Upcoming events scoring ≥50 (with → without) | 6 → 10 | 0 → 12 |
 
 - **For new users, genres only hurt.** Every artist is ×0.3, so every score looks grey "low" and sits below the artists-page divider. Ranking order is unchanged, but the colours and the divider are wrong for them.
-- **For John, genres do real filtering.** Without them, 11 of his top 25 artists change (Imagine Dragons, Linkin Park, Avril Lavigne and Bastille come in). 8 of his top 30 London events change: Toto, Fall Out Boy, alt-J and aespa in; Peggy Gou, David Guetta and Yotto out. Whatever replaces genres has to cover this.
+- **For John, genres do real filtering (accepted as a loss).** Without them, 11 of his top 25 artists change (Imagine Dragons, Linkin Park, Avril Lavigne and Bastille come in). 8 of his top 30 London events change: Toto, Fall Out Boy, alt-J and aespa in; Peggy Gou, David Guetta and Yotto out. He's OK with that: more events scoring highly, and he excludes what he doesn't want.
 - **Event scores won't bunch up at the top:** no event hits the 100 cap with or without genres, for either user.
 
-## Decisions to confirm
+## Decisions (confirmed by John, 31 Dec 2026)
 
-1. **Remove completely, or keep genres as an optional extra?** *Recommend remove.* Optional genres would mean keeping the data pipeline alive for one user, with no working data source. The genre UI would sit empty for everyone else.
-2. **How to keep John's tuning:** *recommend a one-off "bake" in the migration.*
-   - Every artist of John's at **≤ ×0.1** (482 artists) becomes **excluded**.
-   - Everything else falls back to listening-only scoring.
-   - The baked artist IDs go to `data/genre-bake-2026-12-31.json`, so the bake can be inspected or reversed.
-   - Alternative: bake into manual scores (current multiplier × points). That freezes those artists' scores, so they'd stop following his listening. Not recommended.
-3. **What replaces genres day to day:** *recommend two quick ways to exclude* (Phase 1) rather than anything genre-like:
-   - from an event's lineup chip;
-   - bulk-select on the artists page.
-4. **Drop the tables, or leave them unused?** *Recommend drop*, after a DB snapshot (deploy doesn't currently take one). Leaving dead tables invites half-removed code.
+1. **Remove genres completely**, not keep them as an optional extra. Optional genres would mean keeping the pipeline alive for one user with no working data source.
+2. **No bake of John's tuning.** His genre-driven ×0.1 artists go back to listening-only scores. He'll exclude by hand as things come up.
+3. **Replacement: bulk select + exclude on the artists page**, using the existing `excluded` flag rather than setting a manual score of 0. On events the two behave the same: neither artist contributes, and events with nothing left are hidden from "My artists". Exclude is better because:
+   - excluded artists also drop off event lineups as matched chips, while a 0-scored artist still shows up with 0 points;
+   - it's reversible: un-excluding gives back the listening score, and any manual score is kept;
+   - artists are labelled "excluded" rather than looking like a genuine 0.
+4. **Drop the genre tables** after a manual DB snapshot.
 
 ## Phases
 
-Each phase is one commit. Phases 0–1 ship first while genres still work, so John can try the new controls. Phases 2–5 ship together in one deploy.
+Each phase is one commit. Phases 0–1 can ship first; Phases 2–5 ship together in one deploy.
 
 ### Phase 0: fix manual score / exclude clobbering (small, ship now)
 
@@ -64,11 +61,11 @@ Fix: split into `POST /artist/{id}/score` (manual score only) and `POST /artist/
 
 Also: `app/ARCHITECTURE.md:70` says excluded artists "get 0". In fact they keep their score and are skipped in event scoring (`routes/events.py:31, :115, :299`). Fix the doc.
 
-### Phase 1: quick exclusion controls (small to medium)
+### Phase 1: bulk exclude on the artists page (small)
 
-- **Events:** each matched lineup chip in `events.html` and `event_detail.html` gets a small "×", meaning "not into this artist". It HTMX-posts to `/artist/{id}/exclude` and re-renders the results, so the event drops or re-ranks straight away.
-- **Artists page:** a checkbox per row with an "Exclude selected" action, posting to a new `POST /artists/exclude` with a list of IDs. There's also a "Show excluded" toggle; today excluded artists are listed with only a label.
-- **Spec:** update `docs/front-end-spec.md` (Events, Artists, Artist Detail).
+- A checkbox per row on `/artists`, with an "Exclude selected" / "Include selected" action bar shown while anything is ticked. It posts to a new `POST /artists/exclude` with a list of IDs and an on/off flag.
+- A "Show excluded" toggle. Excluded artists are hidden from the list by default; today they're listed with only a label.
+- Update `docs/front-end-spec.md` (Artists).
 
 ### Phase 2: scoring without genres (small)
 
@@ -120,9 +117,8 @@ Also: `app/ARCHITECTURE.md:70` says excluded artists "get 0". In fact they keep 
 Add a step to `app/migration.py`, following the usual "detect the old schema, fix it in place" pattern:
 
 1. **Detect:** `artistgenre` table exists.
-2. **Bake** (decision 2): for each user with classified genres, compute the current multiplier per artist with the old formula, inlined in the migration. Set `excluded = 1` where it is ≤ 0.1. Write the IDs to `data/genre-bake-<date>.json`. Expected: about 482 artists, all John's.
-3. **Drop** the `artistgenre`, `genreclassification` and `usergenreclassification` tables, and the `user.genre_profile` column. The server's SQLite is 3.45, so `DROP COLUMN` works.
-4. **Rescore** all users with the new formula, so scores are right straight after deploy rather than at 6am.
+2. **Drop** the `artistgenre`, `genreclassification` and `usergenreclassification` tables, and the `user.genre_profile` column. The server's SQLite is 3.45, so `DROP COLUMN` works.
+3. **Rescore** all users with the new formula, so scores are right straight after deploy rather than at 6am.
 
 Then:
 
@@ -150,27 +146,26 @@ Then:
 
 ## Ship order
 
-1. **Phase 0 + Phase 1:** deploy. John uses the × and bulk-exclude for a few days with genres still on, to check the controls feel right.
+1. **Phases 0 + 1:** deploy.
 2. **Snapshot the DB.**
 3. **Phases 2–5:** one deploy.
 4. **Check on live:**
    - `artistgenre` is gone;
-   - John has about 482 newly excluded artists;
-   - spot-check his top 30 London events against the "without genres + bake" list;
    - user 2's scores are spread out (expect about 52 artists ≥50);
+   - John's top events look sane;
    - the nightly run finishes in minutes, not the current ~50.
 5. **Phase 6 docs**, after confirming the decisions entry.
 6. **Remove the Last.fm env vars** from the server.
 
 ## Risks
 
-- **John's ranking shifts** even with the bake. The artists the bake leaves at ×0.3–×0.5 (about 300) will rise by 2–3×. Mitigation: Phase 1's quick controls, and a before/after top-30 list for John to look over.
-- **Scores rise for everyone.** Colour thresholds (≥30, ≥50) and the divider will look different. That's intended for new users, but worth eyeballing.
-- **The drop can't be undone without the snapshot.** Hence the manual backup step, and the bake list written to `data/`.
+- **John's ranking shifts**: Toto, Fall Out Boy, alt-J and aespa enter his top London events. Accepted; bulk exclude is the remedy.
+- **Scores rise for everyone.** Colour thresholds (≥30, ≥50) and the artists-page divider will look different. That's intended, but worth eyeballing.
+- **The drop can't be undone without the snapshot.** Hence the manual backup step.
 - **New genre data won't come back.** If a working genre source appears later, re-adding means rebuilding the pipeline. Accepted.
 
 ## Out of scope
 
 - Genre-based discovery ("similar vibes") or embeddings. The product-direction brainstorm idea would need its own data source anyway.
-- Per-event "hide this event" (separate from excluding an artist).
+- Per-event "hide this event", and an exclude "×" on event lineup chips (possible follow-up).
 - Manual artist entry (`docs/jots/2026-03-28-manual-artist-entry.md`).
