@@ -76,13 +76,17 @@ def list_events(
         select(UserEvent.event_id).where(UserEvent.user_id == user.id)
     ).all())
 
-    # Filter events by city
-    if city == "all":
+    # Filter events by city: comma-separated keys, or "all"
+    selected_cities = [c for c in CITY_CONFIG if c in city.split(",")]
+    if not selected_cities or len(selected_cities) == len(CITY_CONFIG):
+        selected_cities = []
+        city = "all"
         events = session.exec(select(Event)).all()
     else:
-        city_label = CITY_CONFIG.get(city, {}).get("label", city.title())
+        city = ",".join(selected_cities)
+        labels = [CITY_CONFIG[c]["label"] for c in selected_cities]
         events = session.exec(
-            select(Event).where(Event.venue_location == city_label)
+            select(Event).where(Event.venue_location.in_(labels))
         ).all()
 
     # Load all matches with artist info
@@ -224,6 +228,7 @@ def list_events(
             "date_from": date_from,
             "date_to": date_to,
             "city": city,
+            "selected_cities": selected_cities,
             "city_options": CITY_CONFIG,
             "current_user": user,
         },

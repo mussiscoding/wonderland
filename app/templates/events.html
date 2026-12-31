@@ -2,18 +2,22 @@
 {% block content %}
 <div class="controls">
     <form id="events-form" hx-get="/events" hx-target="#event-results" hx-select="#event-results" hx-swap="outerHTML"
-          hx-trigger="input changed delay:300ms from:find input, change from:find input[name='date_from'], change from:find input[name='date_to'], change from:find select[name='city'], change from:find select[name='view'], submit"
+          hx-trigger="input changed delay:300ms from:find input, change from:find input[name='date_from'], change from:find input[name='date_to'], change from:find input[name='city'], change from:find select[name='view'], submit"
           hx-push-url="true"
           method="get" action="/events" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
         <input type="text" name="q" value="{{ q }}" placeholder="Search events, venues, artists...">
         <input type="hidden" name="sort" value="{{ sort }}">
 
-        <select name="city" class="filter-pill" style="width:auto;">
-            {% for key, cfg in city_options.items() %}
-            <option value="{{ key }}" {% if city == key %}selected{% endif %}>{{ cfg.label }}</option>
-            {% endfor %}
-            <option value="all" {% if city == 'all' %}selected{% endif %}>All cities</option>
-        </select>
+        <input type="hidden" name="city" id="city-hidden" value="{{ city }}">
+        <details class="city-picker">
+            <summary class="filter-pill" id="city-label">{% if not selected_cities %}All cities{% elif selected_cities | length <= 2 %}{% for c in selected_cities %}{{ city_options[c].label }}{{ ", " if not loop.last }}{% endfor %}{% else %}{{ selected_cities | length }} cities{% endif %}</summary>
+            <div class="city-picker-panel">
+                {% for key, cfg in city_options.items() %}
+                <label><input type="checkbox" class="city-check" value="{{ key }}" {% if key in selected_cities %}checked{% endif %}> {{ cfg.label }}</label>
+                {% endfor %}
+                <button type="button" class="btn-tiny" onclick="clearCities()">All cities</button>
+            </div>
+        </details>
 
         <select name="view" class="filter-pill" style="width:auto;">
             <option value="mine"  {% if view == 'mine'  %}selected{% endif %}>My artists</option>
@@ -223,6 +227,34 @@ document.querySelectorAll('.date-sync').forEach(function(input) {
         document.querySelectorAll('.date-preset').forEach(function(btn) { btn.classList.remove('active'); });
         updateDateBtnLabel();
     });
+});
+
+var CITY_NAMES = { {% for key, cfg in city_options.items() %}{{ key | tojson }}: {{ cfg.label | tojson }}{{ "," if not loop.last }}{% endfor %} };
+
+function syncCities() {
+    var checked = Array.from(document.querySelectorAll('.city-check:checked')).map(function(el) { return el.value; });
+    var all = checked.length === 0 || checked.length === Object.keys(CITY_NAMES).length;
+    var hidden = document.getElementById('city-hidden');
+    hidden.value = all ? 'all' : checked.join(',');
+    document.getElementById('city-label').textContent = all ? 'All cities'
+        : checked.length <= 2 ? checked.map(function(c) { return CITY_NAMES[c]; }).join(', ')
+        : checked.length + ' cities';
+    hidden.dispatchEvent(new Event('change', {bubbles: true}));
+}
+
+function clearCities() {
+    document.querySelectorAll('.city-check').forEach(function(el) { el.checked = false; });
+    syncCities();
+}
+
+document.querySelectorAll('.city-check').forEach(function(el) {
+    el.addEventListener('change', syncCities);
+});
+
+// Close the city picker when tapping elsewhere
+document.addEventListener('click', function(e) {
+    var picker = document.querySelector('.city-picker');
+    if (picker && picker.open && !picker.contains(e.target)) picker.open = false;
 });
 
 function toggleDatePicker() {

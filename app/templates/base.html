@@ -83,6 +83,26 @@
             padding: 8px 12px; border-radius: 4px; font-size: 14px;
             color-scheme: dark;
         }
+        .city-picker { position: relative; }
+        .city-picker summary {
+            list-style: none; cursor: pointer; white-space: nowrap;
+            background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
+            padding: 8px 12px; border-radius: 4px; font-size: 14px;
+        }
+        .city-picker summary::-webkit-details-marker { display: none; }
+        .city-picker summary::after { content: " ▾"; color: #888; }
+        .city-picker[open] summary { border-color: #1db954; }
+        .city-picker-panel {
+            position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 180px;
+            background: #111; border: 1px solid #333; border-radius: 6px; padding: 8px;
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .city-picker-panel label {
+            display: flex; gap: 8px; align-items: center; padding: 6px 4px;
+            font-size: 14px; color: #e0e0e0; cursor: pointer;
+        }
+        .city-picker-panel input { accent-color: #1db954; width: 16px; height: 16px; }
+        .city-picker-panel .btn-tiny { margin-top: 4px; align-self: flex-start; }
         select {
             background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
             padding: 8px 12px; border-radius: 4px; font-size: 14px;
