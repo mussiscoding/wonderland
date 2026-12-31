@@ -14,6 +14,10 @@
         really easy and takes less than 5 minutes.
         {% endif %}
     </p>
+    <p style="color: #888; margin-bottom: 24px;">
+        You'll need <strong>Spotify Premium</strong>: Spotify only lets Premium accounts create these apps,
+        and the app stops working if your Premium lapses.
+    </p>
 
     {% if error %}
     <p style="padding: 12px 16px; background: #2a1010; border: 1px solid #5a1a1a; border-radius: 6px; color: #ff9b9b; margin-bottom: 20px;">
@@ -24,11 +28,13 @@
     <ol style="line-height: 1.9; color: #ccc; padding-left: 22px; margin-bottom: 32px;">
         <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color: #1db954;">developer.spotify.com/dashboard</a> and sign in with your Spotify account.</li>
         <li>Click <strong>Create app</strong>. Name it anything (we recommend "Wonderland"). Description can be anything.</li>
-        <li>Scroll down a little to the section called <strong>Redirect URIs</strong>, paste this exact URL and click <em>Add</em>, then <strong>Save</strong>:
+        <li>In <strong>Redirect URIs</strong>, paste this exact URL and click <em>Add</em>:
             <pre style="margin-top: 6px; padding: 10px 12px; background: #111; border: 1px solid #333; border-radius: 4px; font-size: 13px; overflow-x: auto; color: #1db954;">{{ redirect_uri }}</pre>
             <span style="color: #888; font-size: 13px;">No trailing slash. Copy it exactly.</span>
         </li>
-        <li>Under <strong>Which API/SDKs are you planning to use?</strong>, tick <em>Web API</em>. You don't need to fill in any of the other boxes.</li>
+        <li>Tick the box agreeing to Spotify's Developer Terms of Service and Design Guidelines, then click <strong>Save</strong>.
+            <span style="color: #888; font-size: 13px;">If Spotify won't let you create another app, open the one you already have and add the redirect URI to it instead.</span>
+        </li>
         <li>Open your new app's <strong>Settings</strong> tab. Copy the <strong>Client ID</strong>, click <em>View client secret</em>, copy the <strong>Client secret</strong>.</li>
         <li>Paste both into the form below and hit Connect.</li>
     </ol>
